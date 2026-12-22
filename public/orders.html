@@ -313,6 +313,7 @@ code{background:var(--wash);padding:2px 6px;border-radius:6px;font-size:12px}
   <div class="wrap">
     <div class="note top" id="note"></div>
     <div class="stats" id="stats"></div>
+    <input id="oq" type="search" placeholder="חיפוש: שם, טלפון, עיר, כתובת, מספר הזמנה או מעקב" autocomplete="off" oninput="Q=this.value.trim();paint()" style="width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 14px;border:1px solid #D5DBE2;border-radius:12px;font:inherit;font-size:16px">
     <div class="filters" id="filters"></div>
     <div id="list"></div>
   </div>
@@ -459,6 +460,7 @@ const STATUS = [
 // the bare domain answers /api with a redirect to www, and a redirected request drops the password header
 if (location.hostname === 'sabahaim.co.il') location.replace('https://www.sabahaim.co.il' + location.pathname + location.search);
 let TOKEN = '', ORDERS = [], FILTER = 'all', META = {};
+let Q = ''; /* (owner, 22.12.2026) search across every order: name, phone, city/address, order no., tracking, note */
 
 const esc = s => String(s == null ? '' : s)
   .replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -710,6 +712,9 @@ window.edit = function (el, field) {
 const SENDER = 'TAKTIKA · ת.ד 712, <bdi>OFAKIM</bdi>';
 
 function shown() {
+  if (Q) { const q = Q.toLowerCase(), qd = Q.replace(/\D/g, '');
+    return ORDERS.filter(o => [o.name, o.address, o.email, o.tracking, o.memo, o.spot, o.pkg, o.no].some(v => String(v || '').toLowerCase().includes(q))
+      || (qd.length >= 3 && String(o.phone || '').replace(/\D/g, '').includes(qd.replace(/^0/, '')))); }
   return ORDERS.filter(o =>
     FILTER === 'all' ? true :
     FILTER === 'nophone' ? !o.phone :
