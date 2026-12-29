@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   var KEYS = [['recv', 'ההזמנה התקבלה', 'מיד כשהתשלום בפייפאל נקלט'], ['sent', 'החבילה נשלחה', 'כשהדואר קולט את החבילה'],
+    ['check', 'בדיקה אחרי 6 ימי עסקים', 'רק אם החבילה עוד לא נאספה · כולל חבילות שכבר ממתינות'],
     ['pickup', 'הגיעה לנקודת האיסוף', 'כשהמעקב רואה שהחבילה ממתינה'], ['remind', 'תזכורת לאיסוף', 'אחרי 5 ימים בנקודה'], ['done', 'הספר הגיע', 'כשהחבילה נאספה']];
   var FLOW = { auto: {}, texts: {}, tracker: false };
   var d = function (iso) { if (!iso) return ''; var t = new Date(iso); return t.getDate() + '.' + (t.getMonth() + 1) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
