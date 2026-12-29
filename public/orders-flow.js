@@ -6,7 +6,7 @@
    The camera reading runs in the phone (ZXing); the picture never leaves it. Uses the page's TOKEN, ORDERS, api, esc, paint. */
 (function () {
   'use strict';
-  var KEYS = [['recv', 'ההזמנה התקבלה', 'מיד כשהתשלום בפייפאל נקלט'], ['sent', 'החבילה נשלחה', 'כשסורקים את מדבקת הדואר'],
+  var KEYS = [['recv', 'ההזמנה התקבלה', 'מיד כשהתשלום בפייפאל נקלט'], ['sent', 'החבילה נשלחה', 'כשהדואר קולט את החבילה'],
     ['pickup', 'הגיעה לנקודת האיסוף', 'כשהמעקב רואה שהחבילה ממתינה'], ['remind', 'תזכורת לאיסוף', 'אחרי 5 ימים בנקודה'], ['done', 'הספר הגיע', 'כשהחבילה נאספה']];
   var FLOW = { auto: {}, texts: {}, tracker: false };
   var d = function (iso) { if (!iso) return ''; var t = new Date(iso); return t.getDate() + '.' + (t.getMonth() + 1) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
@@ -14,13 +14,14 @@
 
   /* the row on each order */
   window.flowRow = function (o) {
-    var steps = [['התקבלה', o.at, sentMsg(o, 'recv')], ['נשלחה', o.sentAt || (o.tracking && o.status !== 'new' ? 'x' : ''), sentMsg(o, 'sent')],
+    var steps = [['התקבלה', o.at, sentMsg(o, 'recv')], ['נשלחה', o.sentAt || (o.tracking && o.status !== 'new' && o.status !== 'packed' ? 'x' : ''), sentMsg(o, 'sent')],
       ['בנקודת איסוף', o.pickupAt, sentMsg(o, 'pickup') || sentMsg(o, 'remind')], ['נאספה', o.doneAt || (o.status === 'done' ? 'x' : ''), sentMsg(o, 'done')]];
     return '<div class="flRow">' +
       '<button type="button" class="flScan" onclick="flowScan(event,\'' + esc(o.id) + '\')">📷 ' + (o.tracking ? 'סריקה מחדש · ' + esc(o.tracking) : 'סריקת מדבקת דואר') + '</button>' +
       '<div class="flLine">' + steps.map(function (s) {
         return '<span class="flSt' + (s[1] ? ' on' : '') + '"><b>' + (s[1] ? '✓ ' : '') + s[0] + '</b>' + (s[1] && s[1] !== 'x' ? '<i>' + d(s[1]) + '</i>' : '') + (s[2] ? '<i class="flWa">וואטסאפ נשלח</i>' : '') + '</span>';
       }).join('<span class="flAr">←</span>') + '</div>' +
+      (o.returning ? '<div class="flEv"><b>↩️ החבילה לא נאספה והדואר מחזיר אותה אלינו</b></div>' : '') +
       (o.trackEvent ? '<div class="flEv">מעקב הדואר: ' + esc(o.trackEvent) + '</div>' : '') +
       (o.stuck ? '<div class="flStuck">⚠️ הוכרז כתקוע או אבוד ב־' + d(o.stuck) + '</div>' : '') +
       '<div class="flBtns">' + (o.tracking ? '<button type="button" class="flStk" onclick="flowStuck(event,\'' + esc(o.id) + '\')">' + (o.stuck ? 'פנייה לדואר' : '⚠️ המשלוח נתקע או אבד') + '</button>' : '') +
@@ -89,7 +90,7 @@
       api('/api/orders/ship', { id: o.id, tracking: n }).then(function (r) {
         if (!r || !r.success) { beep(false); m.className = 'flMsg bad'; m.textContent = (r && r.error) || 'השמירה נכשלה'; startCam(); return; }
         Object.assign(o, r.order); if (navigator.vibrate) navigator.vibrate(60); beep(true);
-        m.className = 'flMsg ok'; m.textContent = '✓ ' + n + ' נשמר · ההזמנה סומנה כנשלחה' + (r.messaged ? ' · הלקוח קיבל וואטסאפ' : '');
+        m.className = 'flMsg ok'; m.textContent = '✓ ' + n + (r.tracked ? ' נשמר · ההזמנה סומנה כנארזה, ותעבור ל"נשלחה" לבד כשהדואר יקלוט את החבילה' : ' נשמר · ההזמנה סומנה כנשלחה') + (r.messaged ? ' · הלקוח קיבל וואטסאפ' : '');
         setTimeout(function () { closeCam(); paint(); }, 1300);
       }).catch(function () { m.className = 'flMsg bad'; m.textContent = 'אין חיבור. נסו שוב.'; });
     };

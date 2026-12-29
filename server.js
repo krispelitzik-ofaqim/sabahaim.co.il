@@ -122,7 +122,8 @@ app.use(function(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  // the orders page scans the post sticker with the phone camera, so only there the camera is allowed (own origin only)
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=' + (req.path.indexOf('/orders') === 0 ? '(self)' : '()'));
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -1266,8 +1267,9 @@ app.post('/api/orders/flow/test', async (req, res) => {
   res.json({ success: await sendWhatsApp(process.env.ADMIN_PHONE, FLOW_MSG[k](o)) });
 });
 
-/* packing: the Israel Post sticker scanned on an order. Saves the number, marks it sent, registers it with the tracker,
-   and sends the "sent" message when that switch is on. Re-scanning the same number is harmless. */
+/* packing: the Israel Post sticker scanned on an order. Saves the number and marks the order "packed" (נארז).
+   The tracker moves it to "sent" when Israel Post records the parcel as accepted, and only then the "sent" message goes.
+   With no tracker key the scan marks it sent straight away, as before. Re-scanning the same number is harmless. */
 const TRACK_RE = /^([A-Z]{2}\d{9}[A-Z]{2}|\d{11}IL|\d{13})$/;
 app.post('/api/orders/ship', async (req, res) => {
   if (!checkAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
@@ -1278,12 +1280,20 @@ app.post('/api/orders/ship', async (req, res) => {
   if (!TRACK_RE.test(n)) return res.status(400).json({ success: false, error: 'זה לא נראה כמו מספר חבילה של דואר ישראל: ' + n });
   const dup = db.orders.find(x => x.id !== o.id && x.tracking === n);
   if (dup) return res.status(409).json({ success: false, error: `המספר הזה כבר משויך להזמנה #${dup.no} (${dup.name})` });
-  o.tracking = n; if (!o.sentAt) o.sentAt = new Date().toISOString();
-  if (o.status === 'new' || o.status === 'packed' || !o.status) o.status = 'sent';
-  saveOrders(db);
-  track17Register([n]).catch(() => {});
-  const sent = await flowSend(db, o, 'sent'); saveOrders(db);
-  res.json({ success: true, order: o, messaged: sent });
+  const was = o.tracking; o.tracking = n; o.packedAt = o.packedAt || new Date().toISOString();
+  if (was !== n) { delete o.reg17; delete o.trackEvent; delete o.trackStatus; }
+  let sent = false;
+  if (process.env.TRACK17_KEY) {
+    if (o.status === 'new' || !o.status) o.status = 'packed';
+    saveOrders(db);
+    try { await track17Register([n]); o.reg17 = true; saveOrders(db); } catch (e) { console.log('track reg:', e.message); }
+  } else {
+    if (!o.sentAt) o.sentAt = new Date().toISOString();
+    if (o.status === 'new' || o.status === 'packed' || !o.status) o.status = 'sent';
+    saveOrders(db);
+    sent = await flowSend(db, o, 'sent'); saveOrders(db);
+  }
+  res.json({ success: true, order: o, messaged: sent, tracked: !!process.env.TRACK17_KEY });
 });
 
 /* ── the tracker: 17TRACK (https://api.17track.net, v2.2). Only runs when TRACK17_KEY is set on Render. ── */
@@ -1293,26 +1303,61 @@ async function track17(path, body) {
   return r.json();
 }
 async function track17Register(nums) { if (!process.env.TRACK17_KEY || !nums.length) return; await track17('register', nums.map(number => ({ number }))); }
+/* Israel Post reports through 17TRACK in Hebrew and keeps the overall status at InTransit even when the parcel waits
+   at a pickup point, so the step is read from the event texts. Checked on RR308822765IL (29.12.2026):
+     "סניף אופקים, אופקים - התקבל למשלוח והועבר להמשך טיפול"                          → accepted  (נארז → נשלח)
+     "מרכז מסירה סמארט פוינט (בית עסק) , חיפה - הגיע ליחידה לשם מסירתו לנמען"         → at the pickup point
+   The pickup point's name is the text before " - ". */
+const EV_ACCEPT = /התקבל למשלוח|התקבל בסניף|נקלט/;
+const EV_PICKUP = /הגיע ליחידה לשם מסירתו|נשלח מסרון הגעה ליחידה|ממתין לאיסוף|זמין לאיסוף/;
+const EV_DONE = /נמסר לנמען|נמסר בהצלחה|נמסר ליעד|נאסף על ידי הנמען/;
+const EV_RETURN = /יוחזר לשולח|מוחזר לשולח|הוחזר לשולח|בדרך חזרה לשולח/;
+function evList(ti) {
+  const out = [];
+  for (const p of ((ti.tracking || {}).providers || [])) for (const e of (p.events || [])) out.push({ t: e.time_iso || e.time_utc || '', d: String(e.description || ''), loc: e.location || '' });
+  if (!out.length && ti.latest_event) out.push({ t: ti.latest_event.time_iso || '', d: String(ti.latest_event.description || ''), loc: ti.latest_event.location || '' });
+  return out; // newest first
+}
+const evAt = e => { const x = Date.parse(e && e.t); return isNaN(x) ? new Date().toISOString() : new Date(x).toISOString(); };
 async function trackTick() {
   if (!process.env.TRACK17_KEY) return;
   const db = loadOrders(); const now = Date.now();
-  const live = db.orders.filter(o => o.tracking && (o.status === 'sent' || o.status === 'pickup'));
+  const live = db.orders.filter(o => o.tracking && (o.status === 'packed' || o.status === 'sent' || o.status === 'pickup'));
   let changed = false;
+  // numbers scanned before the key existed (or whose registration failed) are registered once, 40 at a time
+  const unreg = live.filter(o => !o.reg17);
+  for (let i = 0; i < unreg.length; i += 40) {
+    const part = unreg.slice(i, i + 40);
+    try {
+      const r = await track17('register', part.map(o => ({ number: o.tracking })));
+      const ok = new Set([...(((r.data || {}).accepted) || []).map(a => a.number), ...(((r.data || {}).rejected) || []).filter(x => /already|-18019901/i.test(JSON.stringify(x))).map(x => x.number)]);
+      part.forEach(o => { if (ok.has(o.tracking)) { o.reg17 = true; changed = true; } });
+    } catch (e) { console.log('track reg:', e.message); }
+  }
+  if (changed) saveOrders(db);
   for (let i = 0; i < live.length; i += 40) {
     const part = live.slice(i, i + 40);
-    let r; try { r = await track17('gettrackinfo', part.map(o => ({ number: o.tracking }))); } catch (e) { console.log('track:', e.message); return; }
+    let r; try { r = await track17('gettrackinfo', part.map(o => ({ number: o.tracking }))); } catch (e) { console.log('track:', e.message); break; }
     for (const a of ((r.data || {}).accepted || [])) {
       const o = part.find(x => x.tracking === a.number); if (!o) continue;
-      const ti = a.track_info || {}, st = ((ti.latest_status || {}).status) || '', ev = ti.latest_event || {};
-      o.trackStatus = st; o.trackEvent = [ev.description, ev.location].filter(Boolean).join(' · ').slice(0, 300); o.trackAt = new Date().toISOString(); changed = true;
-      if (st === 'AvailableForPickup' && o.status !== 'pickup') {
-        o.status = 'pickup'; o.pickupAt = o.pickupAt || new Date().toISOString(); o.kind = 'pickup';
-        if (!o.spot && ev.location) o.spot = String(ev.location).slice(0, 200);
+      const ti = a.track_info || {}, st = ((ti.latest_status || {}).status) || '', evs = evList(ti), last = evs[0];
+      if (!evs.length && st !== 'Delivered') continue;
+      o.trackStatus = st; o.trackAt = new Date().toISOString(); changed = true;
+      if (last) o.trackEvent = [last.d, last.loc].filter(Boolean).join(' · ').slice(0, 300);
+      o.returning = evs.some(e => EV_RETURN.test(e.d)) || undefined;
+      const acc = evs.slice().reverse().find(e => EV_ACCEPT.test(e.d)) || evs[evs.length - 1];
+      const pick = evs.find(e => EV_PICKUP.test(e.d));
+      const done = st === 'Delivered' || (last && EV_DONE.test(last.d));
+      // accepted by the post: packed → sent (any event at all means the post has the parcel)
+      if (o.status === 'packed') { o.status = 'sent'; o.sentAt = o.sentAt || evAt(acc); await flowSend(db, o, 'sent'); }
+      if (done && o.status !== 'done') {
+        o.status = 'done'; o.doneAt = last ? evAt(last) : new Date().toISOString(); await flowSend(db, o, 'done');
+      } else if (!done && !o.returning && (st === 'AvailableForPickup' || pick) && o.status !== 'pickup') {
+        o.status = 'pickup'; o.pickupAt = o.pickupAt || evAt(pick || last); o.kind = 'pickup';
+        if (!o.spot) { const src = pick || last; o.spot = String((src.d.split(' - ')[0] || '').replace(/\s+,/g, ',').trim() || src.loc || '').slice(0, 200); }
         await flowSend(db, o, 'pickup');
-      } else if (st === 'Delivered' && o.status !== 'done') {
-        o.status = 'done'; o.doneAt = new Date().toISOString(); await flowSend(db, o, 'done');
       }
-      if (o.status === 'pickup' && o.pickupAt && now - Date.parse(o.pickupAt) > 5 * 864e5) await flowSend(db, o, 'remind');
+      if (o.status === 'pickup' && !o.returning && o.pickupAt && now - Date.parse(o.pickupAt) > 5 * 864e5) await flowSend(db, o, 'remind');
     }
   }
   if (changed) saveOrders(db);
@@ -1331,7 +1376,7 @@ async function autoSyncTick() {
     if (fresh.length) saveOrders(db);
   } catch (e) { console.log('autosync:', e.message); }
 }
-if (process.env.NODE_ENV === 'production' || process.env.ORDERS_AUTO === '1') {
+if (process.env.NODE_ENV === 'production' || process.env.RENDER || process.env.ORDERS_AUTO === '1') {
   setInterval(autoSyncTick, 10 * 60 * 1000); setTimeout(autoSyncTick, 60 * 1000);
   setInterval(trackTick, 2 * 60 * 60 * 1000); setTimeout(trackTick, 3 * 60 * 1000);
 }
