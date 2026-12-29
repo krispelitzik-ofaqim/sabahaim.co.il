@@ -62,10 +62,12 @@
 
   /* (owner, 29.12.2026) a beep when a sticker is read: high = saved, low = something is wrong (iPhone has no vibration on the web) */
   var actx = null;
+  /* iPhone mutes web sounds when the side switch is on silent; "playback" makes the beep sound anyway (Safari 17+) */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   function beep(ok) {
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume();
       var o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
-      o.frequency.value = ok ? 1760 : 320; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.18 : 0.4));
+      o.frequency.value = ok ? 1760 : 320; g.gain.setValueAtTime(0.7, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.18 : 0.4));
       o.start(); o.stop(actx.currentTime + (ok ? 0.18 : 0.4)); } catch (e) {}
   }
 
