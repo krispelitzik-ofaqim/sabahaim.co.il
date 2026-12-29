@@ -591,7 +591,7 @@ function card(o) {
       <span class="who">${esc(o.name) || '—'}</span>
       <span class="city">${esc(city)}</span>
       <span class="chips">${[['phone','טלפון',!!o.phone],['lbl','מדבקה',!!o.printedAt],['msg','הודעה',o.msgOk === 'y']].map(c =>
-        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}</span>
+        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}${o.stuck ? '<span class="chip n">⚠️ תקוע / אבד</span>' : ''}</span>
       <span class="sum">${o.amount} ${esc(o.currency)}</span>
       <span class="steps">${STATUS.map(x =>
         `<button class="step ${x.k === st ? 'on st-' + x.k : ''}"
@@ -1066,7 +1066,7 @@ async function sync() {
 })();
 </script>
 <script src="/vendor/zxing.min.js" defer></script>
-<script src="/orders-flow.js?v=1" defer></script>
+<script src="/orders-flow.js?v=2" defer></script>
 <script>
 /* (owner, 29.12.2026) "install as an app": Android gets the real install prompt; iPhone gets the two taps it needs */
 (function () {
