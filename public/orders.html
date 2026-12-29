@@ -162,6 +162,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
 .msgBox .mSend{display:flex;gap:8px;margin-top:6px}.msgBox .mSend a{font-size:13px;font-weight:700}
 .chips{display:inline-flex;gap:4px;flex:none}.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;color:#6B7B88}.chip[role=button]{cursor:pointer}
 .chip.y{background:#EAF3EE;border-color:#9CCBB0;color:#22603F}.chip.n{background:#FBE7E4;border-color:#E9A79D;color:#9E2B1E}
+.chips{flex-wrap:wrap;flex:1 1 auto;min-width:0}.chip.scanned{background:#1F2937;color:#fff;border-color:#1F2937}
 .row select{border:1px solid var(--line);border-radius:10px;padding:8px 11px;
   font-family:inherit;font-size:13px;font-weight:700;background:var(--card)}
 .row .wa{background:var(--green);color:#fff;border:0;border-radius:10px;padding:8px 14px;
@@ -591,7 +592,7 @@ function card(o) {
       <span class="who">${esc(o.name) || '—'}</span>
       <span class="city">${esc(city)}</span>
       <span class="chips">${[['phone','טלפון',!!o.phone],['lbl','מדבקה',!!o.printedAt],['msg','הודעה',o.msgOk === 'y']].map(c =>
-        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}${o.stuck ? '<span class="chip n">⚠️ תקוע / אבד</span>' : ''}</span>
+        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}${o.tracking ? '<span class="chip y scanned" title="' + esc(o.tracking) + '">▌▍▌ נסרק</span>' : '<span class="chip n">▌▍▌ לא נסרק</span>'}${o.stuck ? '<span class="chip n">⚠️ תקוע / אבד</span>' : ''}</span>
       <span class="sum">${o.amount} ${esc(o.currency)}</span>
       <span class="steps">${STATUS.map(x =>
         `<button class="step ${x.k === st ? 'on st-' + x.k : ''}"
