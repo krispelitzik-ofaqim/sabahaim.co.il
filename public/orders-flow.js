@@ -19,8 +19,10 @@
       ['בנקודת איסוף', o.pickupAt, sentMsg(o, 'pickup') || sentMsg(o, 'remind')], ['נאספה', o.doneAt || (o.status === 'done' ? 'x' : ''), sentMsg(o, 'done')]];
     return '<div class="flRow">' +
       '<button type="button" class="flScan" onclick="flowScan(event,\'' + esc(o.id) + '\')">📷 ' + (o.tracking ? 'סריקה מחדש · ' + esc(o.tracking) : 'סריקת מדבקת דואר') + '</button>' +
-      '<div class="flLine">' + steps.map(function (s) {
-        return '<span class="flSt' + (s[1] ? ' on' : '') + '"><b>' + (s[1] ? '✓ ' : '') + s[0] + '</b>' + (s[1] && s[1] !== 'x' ? '<i>' + d(s[1]) + '</i>' : '') + (s[2] ? '<i class="flWa">וואטסאפ נשלח</i>' : '') + '</span>';
+      '<div class="flLine">' + steps.map(function (s, i) {
+        /* each step in its status colour (as the row stripe); the step the parcel is at now is filled, earlier ones are pale */
+        var cur = s[1] && !(steps[i + 1] && steps[i + 1][1]);
+        return '<span class="flSt' + (s[1] ? ' on c' + i : '') + (cur ? ' cur' : '') + '"><b>' + (s[1] ? '✓ ' : '') + s[0] + '</b>' + (s[1] && s[1] !== 'x' ? '<i>' + d(s[1]) + '</i>' : '') + (s[2] ? '<i class="flWa">וואטסאפ נשלח</i>' : '') + '</span>';
       }).join('<span class="flAr">←</span>') + '</div>' +
       (o.returning ? '<div class="flEv"><b>↩️ החבילה לא נאספה והדואר מחזיר אותה אלינו</b></div>' : '') +
       (o.trackEvent ? '<div class="flEv">מעקב הדואר: ' + esc(o.trackEvent) + '</div>' : '') +
@@ -62,10 +64,12 @@
 
   /* (owner, 29.12.2026) a beep when a sticker is read: high = saved, low = something is wrong (iPhone has no vibration on the web) */
   var actx = null;
+  /* iPhone mutes web sounds when the side switch is on silent; "playback" makes the beep sound anyway (Safari 17+) */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   function beep(ok) {
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume();
       var o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
-      o.frequency.value = ok ? 1760 : 320; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.18 : 0.4));
+      o.frequency.value = ok ? 1760 : 320; g.gain.setValueAtTime(0.7, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.18 : 0.4));
       o.start(); o.stop(actx.currentTime + (ok ? 0.18 : 0.4)); } catch (e) {}
   }
 
@@ -133,7 +137,10 @@
   st.textContent = '.flRow{margin:0 0 12px;padding:10px;border-radius:12px;background:#F7F4EE}' +
     '.flScan{display:block;width:100%;font:inherit;font-size:17px;font-weight:800;padding:14px;border:0;border-radius:12px;background:#1F2937;color:#fff;cursor:pointer}' +
     '.flLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px}.flSt{display:flex;flex-direction:column;padding:4px 10px;border-radius:999px;background:#fff;color:#9CA3AF;border:1px solid #E5E7EB}' +
-    '.flSt.on{color:#065F46;border-color:#A7F3D0;background:#ECFDF5}.flSt i{font-style:normal;font-size:11px}.flSt .flWa{color:#15803D}.flAr{color:#C4C4C4}' +
+    '.flSt.on{color:#065F46;border-color:#A7F3D0;background:#ECFDF5}' +
+    '.flSt.on.c0{--c:#B8862B}.flSt.on.c1{--c:#16A34A}.flSt.on.c2{--c:#D97706}.flSt.on.c3{--c:#065F46}' +
+    '.flSt.on{color:var(--c);border-color:color-mix(in srgb,var(--c) 35%,#fff);background:color-mix(in srgb,var(--c) 7%,#fff)}' +
+    '.flSt.on.cur{color:#fff;background:var(--c);border-color:var(--c)}.flSt.on.cur .flWa{color:#fff}.flSt i{font-style:normal;font-size:11px}.flSt .flWa{color:#15803D}.flAr{color:#C4C4C4}' +
     '.flStuck{margin-top:8px;font-weight:800;color:#B91C1C}.flBtns{display:flex;gap:8px;margin-top:8px}.flStk{font:inherit;font-size:13.5px;font-weight:700;padding:8px 12px;border-radius:999px;border:1px solid #FCA5A5;background:#FEF2F2;color:#B91C1C;cursor:pointer}.flStk.off{border-color:#D1D5DB;background:#fff;color:#374151}' +
     '.flEv{font-size:12.5px;color:#6B7280;margin-top:6px}.flLink{display:inline-block;margin-top:6px;font-size:13px}' +
     '#flCam{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}' +
