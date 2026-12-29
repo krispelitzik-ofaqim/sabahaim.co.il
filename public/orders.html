@@ -87,6 +87,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
 .order.row-packed{--st:#2563EB}
 .order.row-sent{--st:#16A34A}
 .order.row-done{--st:#065F46}
+.chip.scanned{background:#1F2937;color:#fff;border-color:#1F2937;letter-spacing:-.5px}
 .order.row-pickup{--st:#D97706}.step.on.st-pickup{background:#D97706}
 .order::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;
   width:5px;background:var(--st);border-start-start-radius:14px;border-end-start-radius:14px}
@@ -591,7 +592,7 @@ function card(o) {
       <span class="who">${esc(o.name) || '—'}</span>
       <span class="city">${esc(city)}</span>
       <span class="chips">${[['phone','טלפון',!!o.phone],['lbl','מדבקה',!!o.printedAt],['msg','הודעה',o.msgOk === 'y']].map(c =>
-        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}${o.stuck ? '<span class="chip n">⚠️ תקוע / אבד</span>' : ''}</span>
+        `<span class="chip ${c[2] ? 'y' : 'n'}" ${c[0] === 'msg' ? `role="button" title="לחיצה: נשלחה / לא נשלחה" onclick="cycleOk(event,'${esc(o.id)}','msgOk')"` : ''}>${c[1]} ${c[2] ? '✓' : '✗'}</span>`).join('')}${o.tracking ? '<span class="chip y scanned" title="' + esc(o.tracking) + '">▌▍▌▎▌ נסרק ✓</span>' : '<span class="chip n">▌▍▌▎▌ לא נסרק</span>'}${o.stuck ? '<span class="chip n">⚠️ תקוע / אבד</span>' : ''}</span>
       <span class="sum">${o.amount} ${esc(o.currency)}</span>
       <span class="steps">${STATUS.map(x =>
         `<button class="step ${x.k === st ? 'on st-' + x.k : ''}"
