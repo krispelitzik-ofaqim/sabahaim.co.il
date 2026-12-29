@@ -1209,6 +1209,133 @@ app.post('/api/orders/wa', async (req, res) => {
   res.json({ success: ok });
 });
 
+
+/* ───────────────────────── (owner, 29.12.2026) the shipping flow, built for 300 books a round ─────────────────────────
+   PayPal → order (pulled automatically every 10 minutes) → "received" WhatsApp → packing: the owner scans the Israel Post sticker
+   from his phone on the order → "sent" WhatsApp with the tracking link → the tracker (17TRACK, when TRACK17_KEY is set) sees the
+   parcel reach a pickup point → "waiting at <point>" WhatsApp → a reminder after 5 days if still there → collected = delivered.
+   Every automatic message has its own switch (db.meta.auto), all OFF until the owner turns them on; nothing is sent to orders
+   that existed before a switch was turned on (meta.autoSince). Each message sent is logged on the order (o.log) and never repeats. */
+const TRACK_URL = n => 'https://mypost.israelpost.co.il/itemtrace?itemcode=' + encodeURIComponent(n);
+const firstName = o => String(o.name || '').trim().split(/\s+/)[0] || '';
+const FLOW_MSG = {
+  recv: o => `שלום ${firstName(o)}, קיבלנו את ההזמנה שלך לספר ״הצופן הסודי״${o.qty > 1 ? ` (${o.qty} עותקים)` : ''} 📚\nנעדכן אותך כאן כשהחבילה תצא לדרך.\n\nהוצאת הספרים TAKTIKA`,
+  sent: o => `שלום ${firstName(o)}, הספר ״הצופן הסודי״ יצא אליך בדואר ישראל 📦\nמספר החבילה: *${o.tracking}*\nמעקב: ${TRACK_URL(o.tracking)}\n\nכשהחבילה תגיע לנקודת האיסוף נשלח לך כאן את הכתובת.\nהוצאת הספרים TAKTIKA`,
+  pickup: o => `שלום ${firstName(o)}, החבילה עם ״הצופן הסודי״ הגיעה לנקודת האיסוף ומחכה לך 🎉\n${o.spot ? `📍 ${o.spot}\n` : ''}מספר החבילה: *${o.tracking}*\nהחבילה נשמרת שם כשבועיים, ואחר כך חוזרת אלינו.\n\nהוצאת הספרים TAKTIKA`,
+  remind: o => `שלום ${firstName(o)}, תזכורת קטנה: ״הצופן הסודי״ עדיין מחכה לך בנקודת האיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}\nמספר החבילה: *${o.tracking}*\n\nהוצאת הספרים TAKTIKA`,
+  done: o => `שלום ${firstName(o)}, שמחים שהספר הגיע! 📖\nבסוף הספר מחכה הצופן, והכספת של סבא חיים נפתחת באתר:\nhttps://www.sabahaim.co.il\n\nקריאה מהנה, הוצאת הספרים TAKTIKA`,
+};
+const FLOW_KEYS = Object.keys(FLOW_MSG);
+function autoOn(db, k) { return !!(db.meta && db.meta.auto && db.meta.auto[k]); }
+function logged(o, k) { return (o.log || []).some(x => x.k === k && x.ok); }
+async function flowSend(db, o, k, force) {
+  if (!o.phone || logged(o, k)) return false;
+  if (!force) {
+    if (!autoOn(db, k)) return false;
+    const since = (db.meta.autoSince || {})[k];
+    /* nothing for an event that happened before the switch was turned on (old orders, parcels already out) */
+    const evAt = { recv: o.at, sent: o.sentAt, pickup: o.pickupAt, remind: o.pickupAt, done: o.doneAt }[k];
+    if (since && String(evAt || '') < since) return false;
+  }
+  const ok = await sendWhatsApp(o.phone, FLOW_MSG[k](o));
+  (o.log = o.log || []).push({ k, at: new Date().toISOString(), ok: !!ok });
+  if (ok) o.msgOk = 'y';
+  return ok;
+}
+
+/* the switches and the message texts, for the orders page */
+app.get('/api/orders/flow', (req, res) => {
+  if (!checkAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const db = loadOrders(); const sample = { name: 'דנה כהן', qty: 1, tracking: 'RR123456789IL', spot: 'סופר הדר, רחוב הרצל 10, אופקים' };
+  res.json({ success: true, auto: (db.meta && db.meta.auto) || {}, texts: Object.fromEntries(FLOW_KEYS.map(k => [k, FLOW_MSG[k](sample)])),
+    tracker: !!process.env.TRACK17_KEY, autoSync: !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_SECRET), lastAutoSync: (db.meta || {}).lastAutoSync || null });
+});
+app.post('/api/orders/flow', (req, res) => {
+  if (!checkAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const db = loadOrders(); db.meta = db.meta || {}; db.meta.auto = db.meta.auto || {}; db.meta.autoSince = db.meta.autoSince || {};
+  FLOW_KEYS.forEach(k => { if (typeof req.body[k] === 'boolean') {
+    if (req.body[k] && !db.meta.auto[k]) db.meta.autoSince[k] = new Date().toISOString();
+    db.meta.auto[k] = req.body[k]; } });
+  saveOrders(db); res.json({ success: true, auto: db.meta.auto });
+});
+/* a test of any message to the owner's own phone */
+app.post('/api/orders/flow/test', async (req, res) => {
+  if (!checkAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const k = String(req.body.k || ''); if (!FLOW_MSG[k]) return res.status(400).json({ error: 'bad key' });
+  const db = loadOrders(); const o = db.orders.find(x => x.id === String(req.body.id || '')) || { name: 'יצחק', qty: 1, tracking: 'RR123456789IL', spot: 'סופר הדר, אופקים' };
+  res.json({ success: await sendWhatsApp(process.env.ADMIN_PHONE, FLOW_MSG[k](o)) });
+});
+
+/* packing: the Israel Post sticker scanned on an order. Saves the number, marks it sent, registers it with the tracker,
+   and sends the "sent" message when that switch is on. Re-scanning the same number is harmless. */
+const TRACK_RE = /^([A-Z]{2}\d{9}[A-Z]{2}|\d{11}IL|\d{13})$/;
+app.post('/api/orders/ship', async (req, res) => {
+  if (!checkAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const db = loadOrders();
+  const o = db.orders.find(x => x.id === String(req.body.id || ''));
+  const n = String(req.body.tracking || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!o) return res.status(404).json({ error: 'not found' });
+  if (!TRACK_RE.test(n)) return res.status(400).json({ success: false, error: 'זה לא נראה כמו מספר חבילה של דואר ישראל: ' + n });
+  const dup = db.orders.find(x => x.id !== o.id && x.tracking === n);
+  if (dup) return res.status(409).json({ success: false, error: `המספר הזה כבר משויך להזמנה #${dup.no} (${dup.name})` });
+  o.tracking = n; if (!o.sentAt) o.sentAt = new Date().toISOString();
+  if (o.status === 'new' || o.status === 'packed' || !o.status) o.status = 'sent';
+  saveOrders(db);
+  track17Register([n]).catch(() => {});
+  const sent = await flowSend(db, o, 'sent'); saveOrders(db);
+  res.json({ success: true, order: o, messaged: sent });
+});
+
+/* ── the tracker: 17TRACK (https://api.17track.net, v2.2). Only runs when TRACK17_KEY is set on Render. ── */
+async function track17(path, body) {
+  const r = await fetch('https://api.17track.net/track/v2.2/' + path, { method: 'POST', headers: { '17token': process.env.TRACK17_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('17track ' + r.status);
+  return r.json();
+}
+async function track17Register(nums) { if (!process.env.TRACK17_KEY || !nums.length) return; await track17('register', nums.map(number => ({ number }))); }
+async function trackTick() {
+  if (!process.env.TRACK17_KEY) return;
+  const db = loadOrders(); const now = Date.now();
+  const live = db.orders.filter(o => o.tracking && (o.status === 'sent' || o.status === 'pickup'));
+  let changed = false;
+  for (let i = 0; i < live.length; i += 40) {
+    const part = live.slice(i, i + 40);
+    let r; try { r = await track17('gettrackinfo', part.map(o => ({ number: o.tracking }))); } catch (e) { console.log('track:', e.message); return; }
+    for (const a of ((r.data || {}).accepted || [])) {
+      const o = part.find(x => x.tracking === a.number); if (!o) continue;
+      const ti = a.track_info || {}, st = ((ti.latest_status || {}).status) || '', ev = ti.latest_event || {};
+      o.trackStatus = st; o.trackEvent = [ev.description, ev.location].filter(Boolean).join(' · ').slice(0, 300); o.trackAt = new Date().toISOString(); changed = true;
+      if (st === 'AvailableForPickup' && o.status !== 'pickup') {
+        o.status = 'pickup'; o.pickupAt = o.pickupAt || new Date().toISOString(); o.kind = 'pickup';
+        if (!o.spot && ev.location) o.spot = String(ev.location).slice(0, 200);
+        await flowSend(db, o, 'pickup');
+      } else if (st === 'Delivered' && o.status !== 'done') {
+        o.status = 'done'; o.doneAt = new Date().toISOString(); await flowSend(db, o, 'done');
+      }
+      if (o.status === 'pickup' && o.pickupAt && now - Date.parse(o.pickupAt) > 5 * 864e5) await flowSend(db, o, 'remind');
+    }
+  }
+  if (changed) saveOrders(db);
+}
+
+/* PayPal pulled every 10 minutes, so a new order appears (and gets its "received" message) without pressing anything */
+async function autoSyncTick() {
+  if (!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_SECRET)) return;
+  try {
+    const found = (await paypalSales(3)).map(asOrder).filter(Boolean);
+    const db = loadOrders(); db.meta = db.meta || {};
+    const have = new Set(db.orders.map(o => o.id)); const fresh = found.filter(o => !have.has(o.id));
+    fresh.forEach(o => db.orders.push(o));
+    numberOrders(db); db.meta.lastAutoSync = new Date().toISOString(); saveOrders(db);
+    for (const o of fresh) await flowSend(db, o, 'recv');
+    if (fresh.length) saveOrders(db);
+  } catch (e) { console.log('autosync:', e.message); }
+}
+if (process.env.NODE_ENV === 'production' || process.env.ORDERS_AUTO === '1') {
+  setInterval(autoSyncTick, 10 * 60 * 1000); setTimeout(autoSyncTick, 60 * 1000);
+  setInterval(trackTick, 2 * 60 * 60 * 1000); setTimeout(trackTick, 3 * 60 * 1000);
+}
+
 // API 404 — return proper JSON 404 for unknown /api/* routes
 // so they don't fall through to the SPA HTML fallback below.
 app.use('/api', (req, res) => {

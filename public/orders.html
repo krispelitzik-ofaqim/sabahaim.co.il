@@ -59,6 +59,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
 .order.row-packed{--st:#2563EB}
 .order.row-sent{--st:#16A34A}
 .order.row-done{--st:#065F46}
+.order.row-pickup{--st:#D97706}.step.on.st-pickup{background:#D97706}
 .order::before{content:'';position:absolute;inset-block:0;inset-inline-start:0;
   width:5px;background:var(--st);border-start-start-radius:14px;border-end-start-radius:14px}
 .order .head{background:color-mix(in srgb,var(--st) 7%,#fff)}
@@ -455,6 +456,7 @@ const STATUS = [
   { k: 'new',    he: 'ממתין' },
   { k: 'packed', he: 'נארז' },
   { k: 'sent',   he: 'נשלח' },
+  { k: 'pickup', he: 'באיסוף' }, /* (owner, 29.12.2026) waiting at the post's pickup point, set by the tracker */
   { k: 'done',   he: 'נמסר' },
 ];
 // the bare domain answers /api with a redirect to www, and a redirected request drops the password header
@@ -568,6 +570,7 @@ function card(o) {
     </div>
 
     <div class="body">
+      ${typeof flowRow === 'function' ? flowRow(o) : ''}
       <div class="lines">
         ${o.address ? `<div class="addr">${esc(o.address)}</div>` : '<div class="warn">אין כתובת משלוח</div>'}
         <div>${when(o.at)}${o.qty > 1 ? ` · ${o.qty} עותקים` : ''}</div>
@@ -1032,5 +1035,7 @@ async function sync() {
   openFromHash();
 })();
 </script>
+<script src="/vendor/zxing.min.js" defer></script>
+<script src="/orders-flow.js?v=1" defer></script>
 </body>
 </html>

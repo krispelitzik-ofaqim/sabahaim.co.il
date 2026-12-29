@@ -1,0 +1,105 @@
+/* (owner, 29.12.2026) the shipping flow on the orders page, for rounds of 300 books.
+   1. on every order: one big button, "סריקת מדבקת דואר" — the phone camera reads the Israel Post barcode (RR…IL) and the
+      number is saved on that order, which becomes "נשלח" (and the customer gets the "sent" WhatsApp if that switch is on);
+   2. on every order: a timeline of what happened and which messages went out;
+   3. at the top: the automatic messages, one switch each, with the exact text and a test to the owner's own phone.
+   The camera reading runs in the phone (ZXing); the picture never leaves it. Uses the page's TOKEN, ORDERS, api, esc, paint. */
+(function () {
+  'use strict';
+  var KEYS = [['recv', 'ההזמנה התקבלה', 'מיד כשהתשלום בפייפאל נקלט'], ['sent', 'החבילה נשלחה', 'כשסורקים את מדבקת הדואר'],
+    ['pickup', 'הגיעה לנקודת האיסוף', 'כשהמעקב רואה שהחבילה ממתינה'], ['remind', 'תזכורת לאיסוף', 'אחרי 5 ימים בנקודה'], ['done', 'הספר הגיע', 'כשהחבילה נאספה']];
+  var FLOW = { auto: {}, texts: {}, tracker: false };
+  var d = function (iso) { if (!iso) return ''; var t = new Date(iso); return t.getDate() + '.' + (t.getMonth() + 1) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
+  var sentMsg = function (o, k) { var x = (o.log || []).filter(function (l) { return l.k === k && l.ok; })[0]; return x ? x.at : null; };
+
+  /* the row on each order */
+  window.flowRow = function (o) {
+    var steps = [['התקבלה', o.at, sentMsg(o, 'recv')], ['נשלחה', o.sentAt || (o.tracking && o.status !== 'new' ? 'x' : ''), sentMsg(o, 'sent')],
+      ['בנקודת איסוף', o.pickupAt, sentMsg(o, 'pickup') || sentMsg(o, 'remind')], ['נאספה', o.doneAt || (o.status === 'done' ? 'x' : ''), sentMsg(o, 'done')]];
+    return '<div class="flRow">' +
+      '<button type="button" class="flScan" onclick="flowScan(event,\'' + esc(o.id) + '\')">📷 ' + (o.tracking ? 'סריקה מחדש · ' + esc(o.tracking) : 'סריקת מדבקת דואר') + '</button>' +
+      '<div class="flLine">' + steps.map(function (s) {
+        return '<span class="flSt' + (s[1] ? ' on' : '') + '"><b>' + (s[1] ? '✓ ' : '') + s[0] + '</b>' + (s[1] && s[1] !== 'x' ? '<i>' + d(s[1]) + '</i>' : '') + (s[2] ? '<i class="flWa">וואטסאפ נשלח</i>' : '') + '</span>';
+      }).join('<span class="flAr">←</span>') + '</div>' +
+      (o.trackEvent ? '<div class="flEv">מעקב הדואר: ' + esc(o.trackEvent) + '</div>' : '') +
+      (o.tracking ? '<a class="flLink" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://mypost.israelpost.co.il/itemtrace?itemcode=' + encodeURIComponent(o.tracking) + '">מעקב באתר הדואר ↗</a>' : '') +
+      '</div>';
+  };
+
+  /* ── the camera ── */
+  var reader = null;
+  function closeCam() { try { reader && reader.reset(); } catch (e) {} reader = null; var ov = document.getElementById('flCam'); if (ov) ov.remove(); }
+  window.flowScan = function (ev, id) {
+    ev.stopPropagation();
+    var o = ORDERS.find(function (x) { return x.id === id; }); if (!o) return;
+    var ov = document.createElement('div'); ov.id = 'flCam';
+    ov.innerHTML = '<div class="flBox"><div class="flWho">#' + (o.no || '') + ' · ' + esc(o.name) + '</div><video id="flVid" playsinline muted></video>' +
+      '<div class="flMsg" id="flMsg">כוונו את המצלמה לברקוד של הדואר</div>' +
+      '<div class="flMan"><input id="flIn" dir="ltr" placeholder="או הקלדה: RR123456789IL" autocapitalize="characters"><button type="button" id="flOk">שמירה</button></div>' +
+      '<button type="button" class="flX" id="flX">סגירה</button></div>';
+    document.body.appendChild(ov);
+    document.getElementById('flX').onclick = closeCam;
+    var save = function (raw) {
+      var n = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      var m = document.getElementById('flMsg'); if (!m) return;
+      m.className = 'flMsg'; m.textContent = 'שומר ' + n + '…';
+      try { reader && reader.reset(); } catch (e) {}
+      api('/api/orders/ship', { id: o.id, tracking: n }).then(function (r) {
+        if (!r || !r.success) { m.className = 'flMsg bad'; m.textContent = (r && r.error) || 'השמירה נכשלה'; startCam(); return; }
+        Object.assign(o, r.order); if (navigator.vibrate) navigator.vibrate(60);
+        m.className = 'flMsg ok'; m.textContent = '✓ ' + n + ' נשמר · ההזמנה סומנה כנשלחה' + (r.messaged ? ' · הלקוח קיבל וואטסאפ' : '');
+        setTimeout(function () { closeCam(); paint(); }, 1300);
+      }).catch(function () { m.className = 'flMsg bad'; m.textContent = 'אין חיבור. נסו שוב.'; });
+    };
+    document.getElementById('flOk').onclick = function () { save(document.getElementById('flIn').value); };
+    document.getElementById('flIn').onkeydown = function (e) { if (e.key === 'Enter') save(e.target.value); };
+    function startCam() {
+      if (!window.ZXing) { document.getElementById('flMsg').textContent = 'הסורק לא נטען. אפשר להקליד את המספר.'; return; }
+      var hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39]);
+      reader = new ZXing.BrowserMultiFormatReader(hints);
+      reader.decodeFromConstraints({ video: { facingMode: 'environment' } }, 'flVid', function (res) {
+        if (!res) return; var t = String(res.getText()).toUpperCase().replace(/\s/g, '');
+        if (/^([A-Z]{2}\d{9}[A-Z]{2}|\d{11}IL|\d{13})$/.test(t)) save(t);
+      }).catch(function () { var m = document.getElementById('flMsg'); if (m) m.textContent = 'אין גישה למצלמה. אפשר להקליד את המספר.'; });
+    }
+    startCam();
+  };
+
+  /* ── the automatic messages panel ── */
+  function panel() {
+    var box = document.getElementById('flPanel');
+    if (!box) { box = document.createElement('details'); box.id = 'flPanel';
+      var anchor = document.querySelector('.order') ; var host = anchor ? anchor.parentNode : document.body; host.insertBefore(box, host.firstChild); }
+    var on = KEYS.filter(function (k) { return FLOW.auto[k[0]]; }).length;
+    box.innerHTML = '<summary>📨 הודעות אוטומטיות ללקוח · ' + (on ? on + ' מתוך 5 פעילות' : 'כולן כבויות') + (FLOW.tracker ? '' : ' · מעקב הדואר עוד לא מחובר') + '</summary>' +
+      '<p class="flNote">כל הודעה נשלחת פעם אחת בלבד, ורק על מה שקורה מהרגע שהמתג הודלק. הזמנות ישנות לא יקבלו הודעות.</p>' +
+      KEYS.map(function (k) { return '<div class="flK"><label class="flSw"><input type="checkbox" data-k="' + k[0] + '"' + (FLOW.auto[k[0]] ? ' checked' : '') + '><span></span></label>' +
+        '<div class="flKt"><b>' + k[1] + '</b> <i>' + k[2] + '</i><pre>' + esc(FLOW.texts[k[0]] || '') + '</pre></div>' +
+        '<button type="button" class="flT" data-t="' + k[0] + '">ניסיון אליי</button></div>'; }).join('');
+    box.querySelectorAll('input[data-k]').forEach(function (c) { c.onchange = function () {
+      var b = {}; b[c.dataset.k] = c.checked; api('/api/orders/flow', b).then(function (r) { if (r && r.auto) { FLOW.auto = r.auto; panel(); document.getElementById('flPanel').open = true; } }); }; });
+    box.querySelectorAll('button[data-t]').forEach(function (b) { b.onclick = function () { b.textContent = 'שולח…';
+      api('/api/orders/flow/test', { k: b.dataset.t }).then(function (r) { b.textContent = r && r.success ? 'נשלח אליך ✓' : 'נכשל'; }); }; });
+  }
+  function load() {
+    if (typeof TOKEN === 'undefined' || !TOKEN || !document.querySelector('.order')) return setTimeout(load, 800);
+    api('/api/orders/flow').then(function (r) { if (r && r.success) { FLOW = r; panel(); } }).catch(function () {});
+  }
+  var st = document.createElement('style');
+  st.textContent = '.flRow{margin:0 0 12px;padding:10px;border-radius:12px;background:#F7F4EE}' +
+    '.flScan{display:block;width:100%;font:inherit;font-size:17px;font-weight:800;padding:14px;border:0;border-radius:12px;background:#1F2937;color:#fff;cursor:pointer}' +
+    '.flLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px}.flSt{display:flex;flex-direction:column;padding:4px 10px;border-radius:999px;background:#fff;color:#9CA3AF;border:1px solid #E5E7EB}' +
+    '.flSt.on{color:#065F46;border-color:#A7F3D0;background:#ECFDF5}.flSt i{font-style:normal;font-size:11px}.flSt .flWa{color:#15803D}.flAr{color:#C4C4C4}' +
+    '.flEv{font-size:12.5px;color:#6B7280;margin-top:6px}.flLink{display:inline-block;margin-top:6px;font-size:13px}' +
+    '#flCam{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}' +
+    '.flBox{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:440px}.flWho{font-weight:800;margin-bottom:8px}' +
+    '#flVid{width:100%;border-radius:12px;background:#000;aspect-ratio:4/3;object-fit:cover}.flMsg{margin:10px 0;font-weight:700}.flMsg.ok{color:#15803D}.flMsg.bad{color:#B91C1C}' +
+    '.flMan{display:flex;gap:8px}.flMan input{flex:1;font:inherit;font-size:16px;padding:10px;border:1px solid #D1D5DB;border-radius:10px}.flMan button,.flX{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #D1D5DB;background:#fff;cursor:pointer}.flX{width:100%;margin-top:10px}' +
+    '#flPanel{margin:0 0 14px;background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:10px 14px}#flPanel summary{cursor:pointer;font-weight:800}' +
+    '.flNote{font-size:13px;color:#6B7280}.flK{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #F1F1F1}.flKt{flex:1;min-width:0}.flKt i{font-style:normal;color:#6B7280;font-size:12.5px}' +
+    '.flKt pre{white-space:pre-wrap;font:inherit;font-size:13px;background:#F9FAFB;border-radius:8px;padding:8px;margin:6px 0 0}.flT{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;cursor:pointer;white-space:nowrap}' +
+    '.flSw{position:relative;flex:none;width:44px;height:26px;margin-top:2px}.flSw input{opacity:0;width:0;height:0}.flSw span{position:absolute;inset:0;border-radius:13px;background:#9CA3AF;transition:.2s;cursor:pointer}' +
+    '.flSw span:before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.flSw input:checked+span{background:#16A34A}.flSw input:checked+span:before{inset-inline-start:21px}';
+  document.head.appendChild(st);
+  load();
+})();
