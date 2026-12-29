@@ -22,8 +22,40 @@
         return '<span class="flSt' + (s[1] ? ' on' : '') + '"><b>' + (s[1] ? '✓ ' : '') + s[0] + '</b>' + (s[1] && s[1] !== 'x' ? '<i>' + d(s[1]) + '</i>' : '') + (s[2] ? '<i class="flWa">וואטסאפ נשלח</i>' : '') + '</span>';
       }).join('<span class="flAr">←</span>') + '</div>' +
       (o.trackEvent ? '<div class="flEv">מעקב הדואר: ' + esc(o.trackEvent) + '</div>' : '') +
+      (o.stuck ? '<div class="flStuck">⚠️ הוכרז כתקוע או אבוד ב־' + d(o.stuck) + '</div>' : '') +
+      '<div class="flBtns">' + (o.tracking ? '<button type="button" class="flStk" onclick="flowStuck(event,\'' + esc(o.id) + '\')">' + (o.stuck ? 'פנייה לדואר' : '⚠️ המשלוח נתקע או אבד') + '</button>' : '') +
+      (o.stuck ? '<button type="button" class="flStk off" onclick="flowUnstuck(event,\'' + esc(o.id) + '\')">החבילה נמצאה</button>' : '') + '</div>' +
       (o.tracking ? '<a class="flLink" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://mypost.israelpost.co.il/itemtrace?itemcode=' + encodeURIComponent(o.tracking) + '">מעקב באתר הדואר ↗</a>' : '') +
       '</div>';
+  };
+
+  /* (owner, 29.12.2026) a parcel that stopped moving: mark it stuck, and get the inquiry to Israel Post ready to paste */
+  function inquiry(o) {
+    var sent = o.sentAt ? new Date(o.sentAt).toLocaleDateString('he-IL') : '';
+    return 'שלום רב,\n\nאבקש לברר מה מצב החבילה שמספרה ' + o.tracking + (sent ? ', שנשלחה ב־' + sent : '') + ' מאופקים' +
+      ' אל ' + (o.name || '') + (o.address ? ', ' + o.address : '') + '.\n' +
+      'לפי המעקב באתר החבילה לא מתקדמת' + (o.trackEvent ? ' (העדכון האחרון: ' + o.trackEvent + ')' : '') + ', והנמען עדיין לא קיבל אותה.\n' +
+      'אודה אם תבדקו היכן החבילה נמצאת ותעדכנו אותי.\n\nבתודה,\nTAKTIKA הוצאה לאור\nת.ד. 712, אופקים';
+  }
+  window.flowStuck = function (ev, id) {
+    ev.stopPropagation();
+    var o = ORDERS.find(function (x) { return x.id === id; }); if (!o) return;
+    if (!o.stuck) { o.stuck = new Date().toISOString(); api('/api/orders/update', { id: o.id, stuck: o.stuck }); paint(); }
+    var t = inquiry(o), ov = document.createElement('div'); ov.id = 'flCam';
+    ov.innerHTML = '<div class="flBox"><div class="flWho">פנייה לדואר ישראל · #' + (o.no || '') + ' · ' + esc(o.name) + '</div>' +
+      '<textarea id="flInq" style="width:100%;min-height:230px;font:inherit;font-size:14px;padding:10px;border:1px solid #D1D5DB;border-radius:10px">' + esc(t) + '</textarea>' +
+      '<div class="flMan" style="margin-top:8px"><button type="button" id="flCopy" style="flex:1">העתקה</button>' +
+      '<a target="_blank" rel="noopener" href="https://services.israelpost.co.il/postquestion.nsf/apim?openform" style="flex:1;text-align:center;padding:10px;border-radius:10px;background:#1F2937;color:#fff;text-decoration:none;font-weight:700">לטופס הפניות של הדואר</a></div>' +
+      '<button type="button" class="flX" id="flX">סגירה</button></div>';
+    document.body.appendChild(ov);
+    document.getElementById('flX').onclick = function () { ov.remove(); };
+    document.getElementById('flCopy').onclick = function () { var b = this, v = document.getElementById('flInq').value;
+      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { b.textContent = 'הועתק ✓'; }, function () { document.getElementById('flInq').select(); document.execCommand('copy'); b.textContent = 'הועתק ✓'; }); };
+  };
+  window.flowUnstuck = function (ev, id) {
+    ev.stopPropagation();
+    var o = ORDERS.find(function (x) { return x.id === id; }); if (!o) return;
+    o.stuck = ''; api('/api/orders/update', { id: o.id, stuck: '' }); paint();
   };
 
   /* ── the camera ── */
@@ -90,6 +122,7 @@
     '.flScan{display:block;width:100%;font:inherit;font-size:17px;font-weight:800;padding:14px;border:0;border-radius:12px;background:#1F2937;color:#fff;cursor:pointer}' +
     '.flLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px}.flSt{display:flex;flex-direction:column;padding:4px 10px;border-radius:999px;background:#fff;color:#9CA3AF;border:1px solid #E5E7EB}' +
     '.flSt.on{color:#065F46;border-color:#A7F3D0;background:#ECFDF5}.flSt i{font-style:normal;font-size:11px}.flSt .flWa{color:#15803D}.flAr{color:#C4C4C4}' +
+    '.flStuck{margin-top:8px;font-weight:800;color:#B91C1C}.flBtns{display:flex;gap:8px;margin-top:8px}.flStk{font:inherit;font-size:13.5px;font-weight:700;padding:8px 12px;border-radius:999px;border:1px solid #FCA5A5;background:#FEF2F2;color:#B91C1C;cursor:pointer}.flStk.off{border-color:#D1D5DB;background:#fff;color:#374151}' +
     '.flEv{font-size:12.5px;color:#6B7280;margin-top:6px}.flLink{display:inline-block;margin-top:6px;font-size:13px}' +
     '#flCam{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}' +
     '.flBox{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:440px}.flWho{font-weight:800;margin-bottom:8px}' +
