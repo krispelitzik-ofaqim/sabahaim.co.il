@@ -1225,6 +1225,7 @@ const FLOW_MSG = {
   pickup: o => `שלום ${firstName(o)}, החבילה עם ״הצופן הסודי״ הגיעה לנקודת האיסוף ומחכה לך 🎉\n${o.spot ? `📍 ${o.spot}\n` : ''}מספר החבילה: *${o.tracking}*\nהחבילה נשמרת שם כשבועיים, ואחר כך חוזרת אלינו.\n\nהוצאת הספרים TAKTIKA`,
   remind: o => `שלום ${firstName(o)}, תזכורת קטנה: ״הצופן הסודי״ עדיין מחכה לך בנקודת האיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}\nמספר החבילה: *${o.tracking}*\n\nהוצאת הספרים TAKTIKA`,
   check: o => `שלום ${firstName(o)}, רצינו לוודא ש״הצופן הסודי״ הגיע אליך 📚\n${o.status === 'pickup' ? `לפי מעקב הדואר החבילה ממתינה לך לאיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}` : 'לפי מעקב הדואר החבילה עדיין בדרך.'}\nמספר החבילה: *${o.tracking}*\nמעקב: ${TRACK_URL(o.tracking)}\n\nאם משהו לא מסתדר, אפשר פשוט להשיב להודעה הזו ונטפל בזה.\nהוצאת הספרים TAKTIKA`,
+  check2: o => `שלום ${firstName(o)}, תזכורת קטנה מהוצאת TAKTIKA 📚\n${o.status === 'pickup' ? `״הצופן הסודי״ עדיין מחכה לך בנקודת האיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}` : 'לפי מעקב הדואר ״הצופן הסודי״ עדיין לא נאסף.'}\nכדאי לאסוף בימים הקרובים, לפני שהדואר מחזיר את החבילה אלינו.\nמספר החבילה: *${o.tracking}*\nמעקב: ${TRACK_URL(o.tracking)}\n\nאם משהו לא מסתדר, אפשר פשוט להשיב להודעה הזו.\nהוצאת הספרים TAKTIKA`,
   done: o => `שלום ${firstName(o)}, שמחים שהספר הגיע! 📖\nבסוף הספר מחכה הצופן, והכספת של סבא חיים נפתחת באתר:\nhttps://www.sabahaim.co.il\n\nקריאה מהנה, הוצאת הספרים TAKTIKA`,
 };
 const FLOW_KEYS = Object.keys(FLOW_MSG);
@@ -1238,7 +1239,7 @@ async function flowSend(db, o, k, force) {
     /* nothing for an event that happened before the switch was turned on (old orders, parcels already out) */
     const evAt = { recv: o.at, sent: o.sentAt, pickup: o.pickupAt, remind: o.pickupAt, done: o.doneAt }[k];
     // "check" is the exception: when it is turned on it also reaches parcels already waiting 6+ working days
-    if (since && k !== 'check' && String(evAt || '') < since) return false;
+    if (since && k !== 'check' && k !== 'check2' && String(evAt || '') < since) return false;
   }
   const ok = await sendWhatsApp(o.phone, FLOW_MSG[k](o));
   (o.log = o.log || []).push({ k, at: new Date().toISOString(), ok: !!ok });
@@ -1392,21 +1393,27 @@ function workdaysSince(iso, now) {
   let n = 0; for (let t = start + 864e5; t <= now + 1; t += 864e5) if (isWorkday(new Date(t))) n++;
   return n;
 }
-const CHECK_AFTER = 6;
+const CHECK_AFTER = 6, CHECK2_AFTER = 12;
 /* one gentle message, 6 working days after Israel Post accepted the parcel, only if it has not been collected yet.
-   Sent on a working day between 9:00 and 20:00 Israel time; never for a parcel on its way back to us. */
+   Sent on a working day around 10:00 Israel time; never for a parcel on its way back to us. */
 async function checkTick(db) {
-  if (!autoOn(db, 'check')) return false;
+  if (!autoOn(db, 'check') && !autoOn(db, 'check2')) return false;
   const now = Date.now(), nowD = new Date(now);
   const hour = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Jerusalem' }).format(nowD);
-  if (!isWorkday(nowD) || hour < 9 || hour >= 20) return false;
+  /* (owner, 29.12.2026) sent at 10:00 in the morning: the tracker runs every 2 hours, so exactly one run lands in 10:00–12:00 */
+  if (!isWorkday(nowD) || hour < 10 || hour >= 12) return false;
   let changed = false;
   for (const o of db.orders) {
     const from = o.postAt || o.sentAt;
     if (!o.tracking || !from || o.returning || !(o.status === 'sent' || o.status === 'pickup')) continue;
     if (now - Date.parse(from) > 45 * 864e5) continue;   // very old parcels are handled by hand
-    if (workdaysSince(from, now) < CHECK_AFTER) continue;
-    if (await flowSend(db, o, 'check')) changed = true; else if ((o.log || []).some(x => x.k === 'check')) changed = true;
+    const wd = workdaysSince(from, now);
+    if (wd < CHECK_AFTER) continue;
+    /* (owner, 29.12.2026) a second one after 12 working days, only if the parcel is still not collected.
+       A parcel already 12+ days out when the switches go on gets only the second one, not two messages on two days. */
+    const k = wd >= CHECK2_AFTER && autoOn(db, 'check2') ? 'check2' : 'check';
+    if (!autoOn(db, k)) continue;
+    if (await flowSend(db, o, k)) changed = true; else if ((o.log || []).some(x => x.k === k)) changed = true;
   }
   return changed;
 }

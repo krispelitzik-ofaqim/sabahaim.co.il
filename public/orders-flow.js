@@ -6,9 +6,10 @@
    The camera reading runs in the phone (ZXing); the picture never leaves it. Uses the page's TOKEN, ORDERS, api, esc, paint. */
 (function () {
   'use strict';
-  var KEYS = [['recv', 'ההזמנה התקבלה', 'מיד כשהתשלום בפייפאל נקלט'], ['sent', 'החבילה נשלחה', 'כשהדואר קולט את החבילה'],
-    ['check', 'בדיקה אחרי 6 ימי עסקים', 'רק אם החבילה עוד לא נאספה · כולל חבילות שכבר ממתינות'],
-    ['pickup', 'הגיעה לנקודת האיסוף', 'כשהמעקב רואה שהחבילה ממתינה'], ['remind', 'תזכורת לאיסוף', 'אחרי 5 ימים בנקודה'], ['done', 'הספר הגיע', 'כשהחבילה נאספה']];
+  /* (owner, 29.12.2026) only two messages: a check after 6 working days, and a second after 12 if still not collected.
+     The other messages still exist on the server, switched off, and are not shown. */
+  var KEYS = [['check', 'בדיקה אחרי 6 ימי עסקים', 'רק אם החבילה עוד לא נאספה · כולל חבילות שכבר ממתינות'],
+    ['check2', 'תזכורת אחרי 12 ימי עסקים', 'רק אם החבילה עדיין לא נאספה אחרי ההודעה הראשונה']];
   var FLOW = { auto: {}, texts: {}, tracker: false };
   var d = function (iso) { if (!iso) return ''; var t = new Date(iso); return t.getDate() + '.' + (t.getMonth() + 1) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
   var sentMsg = function (o, k) { var x = (o.log || []).filter(function (l) { return l.k === k && l.ok; })[0]; return x ? x.at : null; };
@@ -119,8 +120,8 @@
     if (!box) { box = document.createElement('details'); box.id = 'flPanel';
       var anchor = document.querySelector('.order') ; var host = anchor ? anchor.parentNode : document.body; host.insertBefore(box, host.firstChild); }
     var on = KEYS.filter(function (k) { return FLOW.auto[k[0]]; }).length;
-    box.innerHTML = '<summary>📨 הודעות אוטומטיות ללקוח · ' + (on ? on + ' מתוך 5 פעילות' : 'כולן כבויות') + (FLOW.tracker ? '' : ' · מעקב הדואר עוד לא מחובר') + '</summary>' +
-      '<p class="flNote">כל הודעה נשלחת פעם אחת בלבד, ורק על מה שקורה מהרגע שהמתג הודלק. הזמנות ישנות לא יקבלו הודעות.</p>' +
+    box.innerHTML = '<summary>📨 הודעות אוטומטיות ללקוח · ' + (on ? on + ' מתוך ' + KEYS.length + ' פעילות' : 'כולן כבויות') + (FLOW.tracker ? '' : ' · מעקב הדואר עוד לא מחובר') + '</summary>' +
+      '<p class="flNote">כל הודעה נשלחת פעם אחת בלבד, בימי עסקים בסביבות 10:00 בבוקר, ולא לחבילה שחוזרת אלינו.</p>' +
       KEYS.map(function (k) { return '<div class="flK"><label class="flSw"><input type="checkbox" data-k="' + k[0] + '"' + (FLOW.auto[k[0]] ? ' checked' : '') + '><span></span></label>' +
         '<div class="flKt"><b>' + k[1] + '</b> <i>' + k[2] + '</i><pre>' + esc(FLOW.texts[k[0]] || '') + '</pre></div>' +
         '<button type="button" class="flT" data-t="' + k[0] + '">ניסיון אליי</button></div>'; }).join('');
