@@ -1224,6 +1224,7 @@ const FLOW_MSG = {
   sent: o => `שלום ${firstName(o)}, הספר ״הצופן הסודי״ יצא אליך בדואר ישראל 📦\nמספר החבילה: *${o.tracking}*\nמעקב: ${TRACK_URL(o.tracking)}\n\nכשהחבילה תגיע לנקודת האיסוף נשלח לך כאן את הכתובת.\nהוצאת הספרים TAKTIKA`,
   pickup: o => `שלום ${firstName(o)}, החבילה עם ״הצופן הסודי״ הגיעה לנקודת האיסוף ומחכה לך 🎉\n${o.spot ? `📍 ${o.spot}\n` : ''}מספר החבילה: *${o.tracking}*\nהחבילה נשמרת שם כשבועיים, ואחר כך חוזרת אלינו.\n\nהוצאת הספרים TAKTIKA`,
   remind: o => `שלום ${firstName(o)}, תזכורת קטנה: ״הצופן הסודי״ עדיין מחכה לך בנקודת האיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}\nמספר החבילה: *${o.tracking}*\n\nהוצאת הספרים TAKTIKA`,
+  check: o => `שלום ${firstName(o)}, רצינו לוודא ש״הצופן הסודי״ הגיע אליך 📚\n${o.status === 'pickup' ? `לפי מעקב הדואר החבילה ממתינה לך לאיסוף${o.spot ? `:\n📍 ${o.spot}` : '.'}` : 'לפי מעקב הדואר החבילה עדיין בדרך.'}\nמספר החבילה: *${o.tracking}*\nמעקב: ${TRACK_URL(o.tracking)}\n\nאם משהו לא מסתדר, אפשר פשוט להשיב להודעה הזו ונטפל בזה.\nהוצאת הספרים TAKTIKA`,
   done: o => `שלום ${firstName(o)}, שמחים שהספר הגיע! 📖\nבסוף הספר מחכה הצופן, והכספת של סבא חיים נפתחת באתר:\nhttps://www.sabahaim.co.il\n\nקריאה מהנה, הוצאת הספרים TAKTIKA`,
 };
 const FLOW_KEYS = Object.keys(FLOW_MSG);
@@ -1236,7 +1237,8 @@ async function flowSend(db, o, k, force) {
     const since = (db.meta.autoSince || {})[k];
     /* nothing for an event that happened before the switch was turned on (old orders, parcels already out) */
     const evAt = { recv: o.at, sent: o.sentAt, pickup: o.pickupAt, remind: o.pickupAt, done: o.doneAt }[k];
-    if (since && String(evAt || '') < since) return false;
+    // "check" is the exception: when it is turned on it also reaches parcels already waiting 6+ working days
+    if (since && k !== 'check' && String(evAt || '') < since) return false;
   }
   const ok = await sendWhatsApp(o.phone, FLOW_MSG[k](o));
   (o.log = o.log || []).push({ k, at: new Date().toISOString(), ok: !!ok });
@@ -1348,6 +1350,7 @@ async function trackTick() {
       const acc = evs.slice().reverse().find(e => EV_ACCEPT.test(e.d)) || evs[evs.length - 1];
       const pick = evs.find(e => EV_PICKUP.test(e.d));
       const done = st === 'Delivered' || (last && EV_DONE.test(last.d));
+      if (acc && !o.postAt) o.postAt = evAt(acc);          // the day Israel Post took the parcel: the 6-working-day count starts here
       // accepted by the post: packed → sent (any event at all means the post has the parcel)
       if (o.status === 'packed') { o.status = 'sent'; o.sentAt = o.sentAt || evAt(acc); await flowSend(db, o, 'sent'); }
       if (done && o.status !== 'done') {
@@ -1360,7 +1363,52 @@ async function trackTick() {
       if (o.status === 'pickup' && !o.returning && o.pickupAt && now - Date.parse(o.pickupAt) > 5 * 864e5) await flowSend(db, o, 'remind');
     }
   }
+  if (await checkTick(db)) changed = true;
   if (changed) saveOrders(db);
+}
+
+/* Working days in Israel: Sunday–Thursday, minus the holidays, read from the Hebrew calendar so no yearly list is needed:
+   Rosh Hashana (1–2 Tishri), Yom Kippur (10), Sukkot (15), Simchat Torah (22), Pesach (15 and 21 Nisan), Shavuot (6 Sivan),
+   and Independence Day (5 Iyar, moved the way the law moves it). */
+const HEB = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'Asia/Jerusalem' });
+const DOW = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Jerusalem' });
+function hebDay(t) { const p = HEB.formatToParts(t); return { d: +p.find(x => x.type === 'day').value, m: p.find(x => x.type === 'month').value }; }
+function isWorkday(t) {
+  const w = DOW.format(t); if (w === 'Fri' || w === 'Sat') return false;
+  const { d, m } = hebDay(t);
+  if (m === 'Tishri' && [1, 2, 10, 15, 22].includes(d)) return false;
+  if (m === 'Nisan' && (d === 15 || d === 21)) return false;
+  if (m === 'Sivan' && d === 6) return false;
+  if (m === 'Iyar' && d >= 3 && d <= 6) {           // Independence Day
+    const five = new Date(t.getTime() + (5 - d) * 864e5), w5 = DOW.format(five);
+    const day = w5 === 'Fri' ? 4 : w5 === 'Sat' ? 3 : w5 === 'Mon' ? 6 : 5;
+    if (d === day) return false;
+  }
+  return true;
+}
+/* working days counted after the day the post took the parcel, up to and including today */
+function workdaysSince(iso, now) {
+  const start = Date.parse(iso); if (isNaN(start)) return 0;
+  let n = 0; for (let t = start + 864e5; t <= now + 1; t += 864e5) if (isWorkday(new Date(t))) n++;
+  return n;
+}
+const CHECK_AFTER = 6;
+/* one gentle message, 6 working days after Israel Post accepted the parcel, only if it has not been collected yet.
+   Sent on a working day between 9:00 and 20:00 Israel time; never for a parcel on its way back to us. */
+async function checkTick(db) {
+  if (!autoOn(db, 'check')) return false;
+  const now = Date.now(), nowD = new Date(now);
+  const hour = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Jerusalem' }).format(nowD);
+  if (!isWorkday(nowD) || hour < 9 || hour >= 20) return false;
+  let changed = false;
+  for (const o of db.orders) {
+    const from = o.postAt || o.sentAt;
+    if (!o.tracking || !from || o.returning || !(o.status === 'sent' || o.status === 'pickup')) continue;
+    if (now - Date.parse(from) > 45 * 864e5) continue;   // very old parcels are handled by hand
+    if (workdaysSince(from, now) < CHECK_AFTER) continue;
+    if (await flowSend(db, o, 'check')) changed = true; else if ((o.log || []).some(x => x.k === 'check')) changed = true;
+  }
+  return changed;
 }
 
 /* PayPal pulled every 10 minutes, so a new order appears (and gets its "received" message) without pressing anything */
