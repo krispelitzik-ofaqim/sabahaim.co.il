@@ -58,11 +58,21 @@
     o.stuck = ''; api('/api/orders/update', { id: o.id, stuck: '' }); paint();
   };
 
+  /* (owner, 29.12.2026) a beep when a sticker is read: high = saved, low = something is wrong (iPhone has no vibration on the web) */
+  var actx = null;
+  function beep(ok) {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+      o.frequency.value = ok ? 1760 : 320; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (ok ? 0.18 : 0.4));
+      o.start(); o.stop(actx.currentTime + (ok ? 0.18 : 0.4)); } catch (e) {}
+  }
+
   /* ── the camera ── */
   var reader = null;
   function closeCam() { try { reader && reader.reset(); } catch (e) {} reader = null; var ov = document.getElementById('flCam'); if (ov) ov.remove(); }
   window.flowScan = function (ev, id) {
     ev.stopPropagation();
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
     var o = ORDERS.find(function (x) { return x.id === id; }); if (!o) return;
     var ov = document.createElement('div'); ov.id = 'flCam';
     ov.innerHTML = '<div class="flBox"><div class="flWho">#' + (o.no || '') + ' · ' + esc(o.name) + '</div><video id="flVid" playsinline muted></video>' +
@@ -77,8 +87,8 @@
       m.className = 'flMsg'; m.textContent = 'שומר ' + n + '…';
       try { reader && reader.reset(); } catch (e) {}
       api('/api/orders/ship', { id: o.id, tracking: n }).then(function (r) {
-        if (!r || !r.success) { m.className = 'flMsg bad'; m.textContent = (r && r.error) || 'השמירה נכשלה'; startCam(); return; }
-        Object.assign(o, r.order); if (navigator.vibrate) navigator.vibrate(60);
+        if (!r || !r.success) { beep(false); m.className = 'flMsg bad'; m.textContent = (r && r.error) || 'השמירה נכשלה'; startCam(); return; }
+        Object.assign(o, r.order); if (navigator.vibrate) navigator.vibrate(60); beep(true);
         m.className = 'flMsg ok'; m.textContent = '✓ ' + n + ' נשמר · ההזמנה סומנה כנשלחה' + (r.messaged ? ' · הלקוח קיבל וואטסאפ' : '');
         setTimeout(function () { closeCam(); paint(); }, 1300);
       }).catch(function () { m.className = 'flMsg bad'; m.textContent = 'אין חיבור. נסו שוב.'; });
