@@ -1817,7 +1817,7 @@
     </div>
     <h1 class="open-title" data-i18n="open_title">הכספת נפתחה!</h1>
     <div class="open-countdown" id="open-countdown">
-      <p class="open-urgent" data-i18n="open_urgent">יש לך 5 דקות לחלץ את המעטפה מסבא.<br/>תיכף הדלת נסגרת!</p>
+      <p class="open-urgent" data-i18n="open_urgent">יש לך 5 דקות לעבור לשלב הבא.<br/>תיכף הדלת נסגרת!</p>
       <div class="flip-clock" id="open-flip-clock">
         <div class="flip-group">
           <div class="flip-digit" id="open-flip-m1"><div class="flip-digit-inner">0</div></div>
@@ -3777,6 +3777,7 @@ function extractEnvelope() {
   playFanfare();
   trackEvent('envelope_extracted');
   showScreen('screen-saba');
+  try{sabaPlay();}catch(e){}
 }
 // ===== GRANDPA SPEAKS =====
 var SABA_L=["שלום לכם, חוקרות וחוקרים צעירים, כאן סבא חיים.", "פיצחתם את הצופן הסודי, ואני גאה בכם מאוד.", "בתוך הכספת מחכה לכם שבב ארבע המתכות, שהמצאתי כדי לשמור על הזיכרון.", "יש לכם גם מכתב ממני, תעודה עם השם שלכם, והקליפ המלא של הספר.", "לחצו על המשך, ותמשיכו תמיד לשאול, לחקור ולגלות."],SABA_ST=[0, 3.92, 7.61, 13.47, 18.99],SABA_D=[3.474, 3.239, 5.407, 5.068, 4.754];
@@ -5091,7 +5092,7 @@ var translations = {
     vault_btn: 'פתיחת הכספת',
     vault_error: 'הקוד שגוי! נסו שנית',
     open_title: 'הכספת נפתחה!',
-    open_urgent: 'יש לך 5 דקות לחלץ את המעטפה מסבא.<br/>תיכף הדלת נסגרת!',
+    open_urgent: 'יש לך 5 דקות לעבור לשלב הבא.<br/>תיכף הדלת נסגרת!',
     open_extract: '🔓 המשך לראות מה יש בכספת',
     locked_title: 'הכספת ננעלה!',
     locked_text: 'נגמר הזמן או שהקוד שגוי.<br/>חזרו לספר, בדקו את התשובות שלכם<br/>ונסו שוב.',
