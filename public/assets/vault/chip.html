@@ -1,0 +1,152 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דמו · הכספת נפתחה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Heebo',Arial,sans-serif;background:radial-gradient(ellipse at 50% 20%,#1d3358 0%,#0b1322 60%,#060a12 100%);color:#eef2f8;min-height:100vh;padding:28px 16px 60px;overflow-x:hidden}
+.w{max-width:390px;margin:0 auto;text-align:center}
+h1{font-size:26px;font-weight:900;color:#ffe08a;text-shadow:0 0 12px rgba(255,224,138,.35)}
+.sub{font-size:15px;color:#b9c6da;margin-top:6px}
+.stage{overflow:hidden;height:380px;margin:6px 0 0;border-radius:16px;border:1px solid rgba(43,255,151,.35);position:relative}#cv{width:100%;height:100%;display:block}#lbl{display:none}.L{position:absolute;transform:translate(-50%,-50%);font:900 13px Heebo,sans-serif;padding:3px 8px;border-radius:12px;background:rgba(6,10,18,.75);border:1px solid;white-space:nowrap;letter-spacing:.5px;box-shadow:0 0 10px currentColor}
+.chip{position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;transform-style:preserve-3d;animation:spin 14s linear infinite}
+@keyframes spin{from{transform:rotateX(58deg) rotateZ(0deg)}to{transform:rotateX(58deg) rotateZ(360deg)}}
+.ly{position:absolute;inset:0;transform-style:preserve-3d;animation:explode 5s ease-in-out infinite alternate}
+.ly i{position:absolute;inset:0;border-radius:10px}
+.fe{--z:-66px}.cu{--z:-22px}.ag{--z:22px}.au{--z:66px}
+@keyframes explode{0%,15%{transform:translateZ(calc(var(--z)*.18))}85%,100%{transform:translateZ(var(--z))}}
+.fe i{background:repeating-linear-gradient(0deg,#5d6772 0 3px,#8994a0 3px 28px),repeating-linear-gradient(90deg,#5d6772 0 3px,transparent 3px 28px),#7b8691;background-blend-mode:multiply;box-shadow:0 0 0 2px #46505a inset}
+.cu i{background:radial-gradient(circle at 30% 30%,#ffb27a 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,#ffb27a 0 3px,transparent 4px),repeating-linear-gradient(45deg,transparent 0 9px,#d87a3a 9px 12px),rgba(120,55,20,.35);box-shadow:0 0 14px rgba(255,140,60,.55)}
+.ag i{background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(235,240,248,.85) 6px 7px),repeating-linear-gradient(90deg,transparent 0 6px,rgba(235,240,248,.85) 6px 7px),rgba(180,190,205,.25);box-shadow:0 0 10px rgba(220,230,245,.5)}
+.au i{background:linear-gradient(135deg,#fff3b0,#e9b93a 45%,#a8761a);box-shadow:0 0 22px rgba(255,205,80,.8)}
+.tags{display:flex;justify-content:center;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.tg{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:20px;border:1px solid}
+.tg b{font-weight:900;margin-inline-start:3px}
+.t1{color:#c3cbd5;border-color:#7b8691}.t2{color:#ffb27a;border-color:#d87a3a}.t3{color:#e6ecf5;border-color:#b4bccb}.t4{color:#ffe08a;border-color:#e9b93a}
+.chipname{font-size:18px;font-weight:900;color:#ffe08a;margin-bottom:6px}
+.cards{display:flex;flex-direction:column;gap:12px;margin-top:20px;text-align:right}
+.cd{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(224,176,60,.45);border-radius:14px;padding:12px}
+.cd img,.cd .vid{flex:none;width:76px;height:96px;border-radius:8px;object-fit:cover;background:#000}
+.cd .vid{display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(160deg,#1d3358,#0b1322);border:1px solid #2bff97}
+.cd b{display:block;font-size:17px;color:#ffe08a}
+.cd span{display:block;font-size:13.5px;color:#b9c6da;margin:2px 0 8px;line-height:1.45}
+.bt{display:inline-block;background:linear-gradient(160deg,#ffe08a,#e0b03c);color:#3a2400;font-weight:900;font-size:14px;padding:7px 14px;border-radius:9px;text-decoration:none;cursor:pointer;border:0}
+.n{font-size:11.5px;color:#7f8ea6;margin-top:22px}
+video{width:100%;border-radius:12px;margin-top:10px;display:none;border:1px solid #2bff97}
+@media (prefers-reduced-motion:reduce){.chip,.ly{animation:none}.chip{transform:rotateX(58deg) rotateZ(30deg)}.ly{transform:translateZ(var(--z))}}
+#holo{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 35%,#0f2a44 0%,#050a12 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .6s}
+#holo.out{opacity:0;pointer-events:none}
+.hb{position:relative;width:min(240px,60vw);aspect-ratio:9/16;height:auto;margin-bottom:10px}
+.hb img{width:100%;height:100%;object-fit:contain;filter:sepia(1) hue-rotate(130deg) saturate(3.2) brightness(1.25) contrast(1.1);opacity:.85;mix-blend-mode:screen;animation:fl 3.2s infinite;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.hb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(43,255,200,.16) 0 2px,transparent 2px 5px);animation:sc 2.5s linear infinite;pointer-events:none;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.hb::before{content:"";position:absolute;left:50%;bottom:-14px;width:240px;height:40px;margin-left:-120px;border-radius:50%;background:radial-gradient(ellipse,rgba(43,255,200,.55),transparent 70%)}
+.beam{position:absolute;left:50%;bottom:-10px;width:200px;height:330px;margin-left:-100px;background:linear-gradient(0deg,rgba(43,255,200,.28),transparent);clip-path:polygon(35% 100%,65% 100%,100% 0,0 0);pointer-events:none}
+@keyframes fl{0%,100%{opacity:.85}47%{opacity:.85}48%{opacity:.45}50%{opacity:.9}52%{opacity:.6}53%{opacity:.85}}
+@keyframes sc{from{background-position:0 0}to{background-position:0 40px}}
+.cap{min-height:96px;max-width:340px;font-size:18px;line-height:1.6;color:#d9fff4;text-shadow:0 0 8px rgba(43,255,200,.6)}
+.nx{margin-top:16px;opacity:0;transition:opacity .5s}.nx.on{opacity:1}
+.chars{font-size:11.5px;color:#6f8aa6;margin-top:10px}
+.hb{perspective:700px}
+.hb video{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;filter:grayscale(1) sepia(1) hue-rotate(125deg) saturate(2.6) brightness(1.35) contrast(1.25);opacity:.8;animation:fl 3.2s infinite}
+.hb{isolation:auto}
+.hb::after{z-index:3}
+.hb .glitch{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(transparent 0 48%,rgba(127,255,224,.25) 50%,transparent 52%);background-size:100% 220%;animation:gl 3.8s linear infinite}
+@keyframes gl{from{background-position:0 -120%}to{background-position:0 120%}}
+@keyframes sway{0%,100%{transform:rotateY(-16deg) translateZ(10px)}50%{transform:rotateY(16deg) translateZ(10px)}}
+.hwrap{position:absolute;inset:0;transform-style:preserve-3d}
+@keyframes bob{from{translate:0 0}to{translate:0 -8px}}
+.rg{position:absolute;left:50%;bottom:-24px;width:250px;height:250px;margin-left:-125px;border-radius:50%;border:2px solid rgba(43,255,200,.6);transform:rotateX(78deg);animation:rs 6s linear infinite;box-shadow:0 0 18px rgba(43,255,200,.5),inset 0 0 18px rgba(43,255,200,.4)}
+.rg.b{width:190px;height:190px;margin-left:-95px;bottom:6px;border-style:dashed;animation-duration:9s;animation-direction:reverse}
+@keyframes rs{from{transform:rotateX(78deg) rotateZ(0)}to{transform:rotateX(78deg) rotateZ(360deg)}}
+.pt{position:absolute;bottom:0;width:3px;height:3px;border-radius:50%;background:#7fffe0;box-shadow:0 0 6px #2bffc8;animation:up linear infinite}
+@keyframes up{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-300px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hb img,.rg,.pt{animation:none}}</style><style>#holo{display:none!important}.tags,h1,.sub,.cards,.n,p,.ttl,.chars{display:none!important}.w{max-width:none!important;padding:0!important;margin:0!important}.stage{width:100vw!important;height:100vh!important;border:0!important;margin:0!important;border-radius:0!important}.stage>a{display:none!important}html,body{margin:0;background:transparent!important;overflow:hidden}</style></head><body><div id="holo"><div class="hb"><div class="rg"></div><div class="rg b"></div><div class="beam"></div><i class="pt" style="left:18%;animation-duration:4.5s;animation-delay:0s"></i><i class="pt" style="left:30%;animation-duration:6s;animation-delay:1.2s"></i><i class="pt" style="left:44%;animation-duration:5.2s;animation-delay:2.1s"></i><i class="pt" style="left:56%;animation-duration:4.8s;animation-delay:0.6s"></i><i class="pt" style="left:68%;animation-duration:6.4s;animation-delay:1.8s"></i><i class="pt" style="left:80%;animation-duration:5.5s;animation-delay:3s"></i><i class="pt" style="left:25%;animation-duration:7s;animation-delay:2.6s"></i><i class="pt" style="left:74%;animation-duration:4.2s;animation-delay:0.3s"></i><div class="glitch"></div></div><div class="cap" id="cap"></div><div class="nx" id="nx" style="display:flex;gap:10px;justify-content:center"><button class="bt" id="rp" style="background:transparent;color:#bfffee;border:1px solid #2bffc8">↻ לשמוע שוב</button><button class="bt" id="go">המשך ←</button></div><div class="chars">דמו · קול: עמית</div></div>
+<script>(function(){var L=["שלום לכם, חוקרות וחוקרים צעירים, כאן סבא חיים.", "פיצחתם את הצופן הסודי, ואני גאה בכם מאוד.", "בתוך הכספת מחכה לכם שבב ארבע המתכות, שהמצאתי כדי לשמור על הזיכרון.", "יש לכם גם מכתב ממני, תעודה עם השם שלכם, והקליפ המלא של הספר.", "לחצו על המשך, ותמשיכו תמיד לשאול, לחקור ולגלות."],ST=[0, 3.92, 7.61, 13.47, 18.99],D=[3.474, 3.239, 5.407, 5.068, 4.754],c=document.getElementById('cap'),n=document.getElementById('nx'),v=document.getElementById('sv'),cur=-1;
+v.ontimeupdate=function(){var t=v.currentTime,k=-1;for(var j=0;j<ST.length;j++)if(t>=ST[j])k=j;if(k<0)return;var p=Math.min(1,(t-ST[k])/(D[k]*.92));c.textContent=L[k].slice(0,Math.ceil(L[k].length*p))};
+v.onended=function(){n.classList.add('on')};
+function showTap(){c.innerHTML='<button class="bt" id="tap">▶ לשמוע את סבא</button>';document.getElementById('tap').onclick=function(){c.textContent='';v.currentTime=0;v.play()}}
+showTap();
+document.getElementById('go').onclick=function(){v.pause();document.getElementById('holo').classList.add('out')};
+document.getElementById('rp').onclick=function(){n.classList.remove('on');c.textContent='';v.currentTime=0;v.play()};})();</script>
+<div class="w">
+<h1>הכספת נפתחה!</h1>
+<p class="sub">פיצחתם את הצופן הסודי של סבא חיים</p>
+<div class="tags"><span class="tg t1">ברזל<b>Fe</b></span><span class="tg t2">נחושת<b>Cu</b></span><span class="tg t3">כסף<b>Ag</b></span><span class="tg t4">זהב<b>Au</b></span></div>
+<div class="stage" id="stage" style="position:relative"><a href="chip-card.png" download="שבב-ארבע-המתכות.png" title="הורדת השבב" aria-label="הורדת השבב" style="position:absolute;top:10px;left:10px;z-index:5;width:36px;height:36px;border-radius:9px;background:rgba(10,20,36,.75);border:1px solid #c9a24a;color:#f2cf6b;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">⬇</a><canvas id="cv"></canvas><div id="lbl"></div></div>
+<div class="chipname">שבב ארבע המתכות</div>
+
+<div class="cards">
+<div class="cd"><img src="letter-thumb.png" alt=""><div><b>יש לכם מכתב מסבא</b><span>הדפיסו, גזרו והדביקו במסגרת שבעמוד 49</span><a class="bt" href="../מכתב-כספת/מכתב-כספת-להדפסה.pdf">הדפסת המכתב</a></div></div>
+<div class="cd"><img src="cert.png" alt=""><div><b>זכיתם בתעודה</b><span>הדפיסו ומלאו את שמכם על התעודה</span><a class="bt" href="cert.png">הדפסת התעודה</a></div></div>
+<div class="cd"><div class="vid">▶</div><div><b>הקליפ המלא</b><span>שיר הנושא של הצופן הסודי · 3:39</span><button class="bt" onclick="var v=document.getElementById('v');v.style.display='block';v.play()">צפייה בקליפ</button></div></div>
+</div>
+<video id="v"  controls playsinline></video>
+<p style="margin-top:18px"><button class="bt" onclick="document.getElementById('holo').classList.remove('out');document.getElementById('rp').click()" style="background:transparent;color:#bfffee;border:1px solid #2bffc8">↻ לשמוע שוב את סבא</button></p><p class="n">דמו מקומי בלבד · לא באתר</p>
+</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const st=document.getElementById('stage'),cv=document.getElementById('cv');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(36,1,.1,100);C.position.set(0,4.6,8.6);C.lookAt(0,0,0);S.background=new THREE.Color(0x0e1a30);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+S.add(new THREE.AmbientLight(0x6688aa,.7));const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(3,6,4);S.add(k);
+const rim=new THREE.PointLight(0x2bff97,18,12);rim.position.set(-3,1,-2);S.add(rim);const warm=new THREE.PointLight(0xffc860,8,10);warm.position.set(2,-1,2);S.add(warm);
+function tex(draw,n=512){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');draw(g,n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+// IRON: steel grid of cells
+const ironT=tex((g,n)=>{g.fillStyle='#4a535c';g.fillRect(0,0,n,n);const m=6,s=n/m;for(let i=0;i<m;i++)for(let j=0;j<m;j++){const x=i*s+8,y=j*s+8,w=s-16;const gr=g.createLinearGradient(x,y,x+w,y+w);gr.addColorStop(0,'#9aa6b2');gr.addColorStop(1,'#5f6a75');g.fillStyle=gr;g.fillRect(x,y,w,w);g.strokeStyle='#2c333a';g.lineWidth=3;g.strokeRect(x,y,w,w)}});
+const ironE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);g.strokeStyle='#3fd0ff';g.lineWidth=2;const s=n/6;for(let i=0;i<=6;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,n);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(n,i*s);g.stroke()}});
+// COPPER: circuit traces
+function traces(g,n,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+ for(let k=0;k<38;k++){let x=n/2+(rnd()-.5)*60,y=n/2+(rnd()-.5)*60;g.beginPath();g.moveTo(x,y);const d=Math.floor(rnd()*4);for(let s=0;s<5;s++){const L=30+rnd()*90;const a=(d+(s%2?1:0))%4;if(a==0)x+=L;if(a==1)y+=L;if(a==2)x-=L;if(a==3)y-=L;x=Math.max(14,Math.min(n-14,x));y=Math.max(14,Math.min(n-14,y));g.lineTo(x,y)}g.stroke();g.beginPath();g.arc(x,y,w*1.8,0,7);g.fillStyle=col;g.fill()}}
+const cuT=tex((g,n)=>{g.fillStyle='#3a1a0c';g.fillRect(0,0,n,n);traces(g,n,'#e07a3a',7);g.fillStyle='#ffb27a';g.fillRect(n/2-34,n/2-34,68,68)});
+const cuE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);traces(g,n,'#ff7a28',4)});
+// SILVER: fine lattice
+const agT=tex((g,n)=>{g.fillStyle='#8f99a8';g.fillRect(0,0,n,n);g.strokeStyle='#eef3fa';g.lineWidth=2;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.strokeRect(20,20,n-40,n-40)});
+// GOLD: die with pads
+const auT=tex((g,n)=>{const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#e8b336');gr.addColorStop(1,'#9c6c14');g.fillStyle=gr;g.fillRect(0,0,n,n);g.fillStyle='#1a1408';g.fillRect(n*.3,n*.3,n*.4,n*.4);g.strokeStyle='#ffe58a';g.lineWidth=3;g.strokeRect(n*.3,n*.3,n*.4,n*.4);g.fillStyle='#ffe9a0';for(let i=0;i<10;i++){const p=n*.12+i*n*.076;g.fillRect(p,10,n*.04,26);g.fillRect(p,n-36,n*.04,26);g.fillRect(10,p,26,n*.04);g.fillRect(n-36,p,26,n*.04)}g.fillStyle='#ffd24a';g.font='900 70px Heebo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Au',n/2,n/2)});
+const box=new THREE.BoxGeometry(2.6,.09,2.6);
+function layer(map,emi,ei,metal,rough,color){const top=new THREE.MeshStandardMaterial({map,emissiveMap:emi||null,emissive:emi?new THREE.Color(0xffffff):new THREE.Color(0),emissiveIntensity:ei||0,metalness:metal,roughness:rough});const side=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});return new THREE.Mesh(box,[side,side,top,side,side,side])}
+const chip=new THREE.Group();S.add(chip);
+const L=[layer(ironT,ironE,.55,.85,.35,0x5b646e),layer(cuT,cuE,.9,.7,.35,0xb5602a),layer(agT,null,0,.8,.25,0xc9d1dc),layer(auT,auT,.35,.85,.28,0xd9a530)];
+const glowAu=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.0}));glowAu.rotation.x=-Math.PI/2;
+L.forEach(m=>chip.add(m));
+// light pillars between layers
+const pil=[];const pm=new THREE.MeshBasicMaterial({color:0x2bff97,transparent:true,opacity:.75});
+[[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]].forEach(([x,z])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1,8),pm);c.position.set(x,0,z);chip.add(c);pil.push(c)});
+// data pulses
+const pulses=[];const pg=new THREE.SphereGeometry(.05,12,12);for(let i=0;i<10;i++){const p=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:i%2?0x2bff97:0xffd24a}));p.userData={c:i%4,o:Math.random()};chip.add(p);pulses.push(p)}
+// holo ring
+const ring=new THREE.Mesh(new THREE.RingGeometry(2.05,2.12,96),new THREE.MeshBasicMaterial({color:0x2bff97,transparent:true,opacity:.55,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-1.25;S.add(ring);
+const ring2=new THREE.Mesh(new THREE.RingGeometry(1.6,1.63,96),new THREE.MeshBasicMaterial({color:0x3fd0ff,transparent:true,opacity:.4,side:THREE.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=-1.25;S.add(ring2);
+// particles
+const PN=260,pp=new Float32Array(PN*3);for(let i=0;i<PN;i++){const r=1.5+Math.random()*2.6,a=Math.random()*6.28;pp[i*3]=Math.cos(a)*r;pp[i*3+1]=-1.2+Math.random()*3.4;pp[i*3+2]=Math.sin(a)*r}
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(pp,3));const parts=new THREE.Points(pgeo,new THREE.PointsMaterial({color:0x9fffd0,size:.035,transparent:true,opacity:.8}));S.add(parts);
+// bloom
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.55,.4,.8);comp.addPass(bloom);
+// labels
+const NAMES=[['ברזל · Fe 26','#c3cbd5'],['נחושת · Cu 29','#ffb27a'],['כסף · Ag 47','#e6ecf5'],['זהב · Au 79','#ffe08a']];
+const lbl=document.getElementById('lbl');const els=NAMES.map(([t,c])=>{const d=document.createElement('div');d.className='L';d.textContent=t;d.style.color=c;d.style.borderColor=c;lbl.appendChild(d);return d});
+function size(){const w=st.clientWidth,h=st.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}addEventListener('resize',size);size();
+const red=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new THREE.Vector3();const t0=performance.now();
+function frame(){const t=(performance.now()-t0)/1000;
+ const e=red?1:(.5-.5*Math.cos(Math.min(t/2.2,1)*Math.PI))*(0.82+0.18*Math.sin(t*.9));// explode in, then breathe
+ const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});
+ pil.forEach(c=>{c.scale.y=gap*3+.1;c.position.y=0});pm.opacity=.35+.4*e;
+ pulses.forEach(p=>{const u=(t*.45+p.userData.o)%1;const c=[[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]][p.userData.c];p.position.set(c[0],(u-.5)*gap*3,c[1])});
+ cuE.offset.x=(t*.03)%1;
+ if(!red){chip.rotation.y=t*.32;ring.rotation.z=t*.4;ring2.rotation.z=-t*.6;parts.rotation.y=-t*.05}else{chip.rotation.y=.6}
+ comp.render();
+ const w=st.clientWidth,h=st.clientHeight;L.forEach((m,i)=>{v.set(1.75,0,0);v.applyAxisAngle(new THREE.Vector3(0,1,0),0);v.set(0,m.position.y,0);v.x+=2.05;v.project(C);els[i].style.left=((v.x+1)/2*w)+'px';els[i].style.top=((1-v.y)/2*h)+'px';els[i].style.opacity=Math.min(1,e*1.4)});
+ requestAnimationFrame(frame)}frame();
+</script></body></html>
+
+<style>.hb video{border:0!important;border-radius:0!important;box-shadow:none!important;outline:0}.hb::after{-webkit-mask:radial-gradient(ellipse 45% 50% at 50% 45%,#000 55%,transparent 100%)!important}</style>
+<style>.hb video{mix-blend-mode:lighten!important;filter:none!important;opacity:1!important;animation:none!important}.hb::after,.hb .glitch,.beam{display:none!important}</style>
+<style>.hb video{mix-blend-mode:normal!important}</style>
+<style>.hb video{-webkit-mask:none!important;mask:none!important;z-index:2!important}.hb .rg{z-index:0!important;bottom:-46px!important}.hb::before{z-index:0;bottom:-40px!important}</style>
+<style>.hb,.hb *{pointer-events:none!important}.cap,.nx,#tap{position:relative;z-index:20}</style>
+<style>.hb{aspect-ratio:880/1128!important;width:min(300px,72vw)!important}.hb video{object-fit:contain!important}</style>
