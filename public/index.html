@@ -1876,6 +1876,23 @@
   <div class="matrix-wrap" id="matrix-root"></div>
 </div>
 
+<!-- ===== SCREEN 4b: GRANDPA SPEAKS (after extracting the envelope) ===== -->
+<div class="screen" id="screen-saba">
+  <div style="text-align:center;max-width:420px;width:100%;padding:10px 12px 40px">
+    <div style="position:relative;width:min(300px,72vw);aspect-ratio:880/1128;margin:0 auto 8px">
+      <video id="saba-vid" playsinline preload="auto" poster="/assets/vault/saba-poster.png" style="width:100%;height:100%;object-fit:contain;display:block">
+        <source src="/assets/vault/saba.mov" type='video/quicktime; codecs="hvc1"'>
+        <source src="/assets/vault/saba.webm" type="video/webm">
+      </video>
+    </div>
+    <div id="saba-cap" style="min-height:84px;font-size:18px;line-height:1.6;color:#f3e6c4;font-family:'Assistant',sans-serif"></div>
+    <div id="saba-btns" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+      <button class="btn-gate" id="saba-play" onclick="sabaPlay()" style="font-size:1rem;padding:12px 24px">▶ לשמוע את סבא</button>
+      <button class="btn-gate" id="saba-next" onclick="sabaNext()" style="font-size:1rem;padding:12px 24px;display:none">המשך ←</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== SCREEN 5: LETTER ===== -->
 <div class="screen" id="screen-letter">
   <div style="text-align:center;max-width:500px;width:100%;padding-bottom:80px;">
@@ -1905,7 +1922,6 @@
       </div>
       <div class="gift-cta" data-i18n="gift_cta">לרכישת מארז מתנה ←</div>
     </a>
-    <p class="phoneNote" style="margin:10px 0 0;font-size:14px;line-height:1.5;opacity:.85">📞 בעמוד התשלום הוסיפו <b>מספר טלפון</b> לתיאום עם השליח. אין שדה לטלפון? כתבו אותו בשורה השנייה של הכתובת.</p>
   </div>
 </div>
 
@@ -1938,7 +1954,6 @@
       </div>
       <div class="gift-cta" data-i18n="gift_cta">לרכישת מארז מתנה ←</div>
     </a>
-    <p class="phoneNote" style="margin:10px 0 0;font-size:14px;line-height:1.5;opacity:.85">📞 בעמוד התשלום הוסיפו <b>מספר טלפון</b> לתיאום עם השליח. אין שדה לטלפון? כתבו אותו בשורה השנייה של הכתובת.</p>
   </div>
 </div>
 
@@ -1995,7 +2010,6 @@
       </div>
       <div class="gift-cta" data-i18n="gift_cta">לרכישת מארז מתנה ←</div>
     </a>
-    <p class="phoneNote" style="margin:10px 0 0;font-size:14px;line-height:1.5;opacity:.85">📞 בעמוד התשלום הוסיפו <b>מספר טלפון</b> לתיאום עם השליח. אין שדה לטלפון? כתבו אותו בשורה השנייה של הכתובת.</p>
   </div>
 </div>
 
@@ -3744,8 +3758,15 @@ function extractEnvelope() {
   stopGreenBlink();
   playFanfare();
   trackEvent('envelope_extracted');
-  showScreen('screen-letter');
+  showScreen('screen-saba');
 }
+// ===== GRANDPA SPEAKS =====
+var SABA_L=["שלום לכם, חוקרות וחוקרים צעירים, כאן סבא חיים.", "פיצחתם את הצופן הסודי, ואני גאה בכם מאוד.", "בתוך הכספת מחכה לכם שבב ארבע המתכות, שהמצאתי כדי לשמור על הזיכרון.", "יש לכם גם מכתב ממני, תעודה עם השם שלכם, והקליפ המלא של הספר.", "לחצו על המשך, ותמשיכו תמיד לשאול, לחקור ולגלות."],SABA_ST=[0, 3.92, 7.61, 13.47, 18.99],SABA_D=[3.474, 3.239, 5.407, 5.068, 4.754];
+function sabaPlay(){var v=document.getElementById('saba-vid');document.getElementById('saba-play').textContent='↻ לשמוע שוב';document.getElementById('saba-next').style.display='';v.currentTime=0;v.play();trackEvent('saba_played');}
+function sabaNext(){var v=document.getElementById('saba-vid');v.pause();showScreen('screen-letter');}
+(function(){var v=document.getElementById('saba-vid'),c=document.getElementById('saba-cap');if(!v)return;
+v.addEventListener('timeupdate',function(){var t=v.currentTime,k=-1;for(var j=0;j<SABA_ST.length;j++)if(t>=SABA_ST[j])k=j;if(k<0)return;var p=Math.min(1,(t-SABA_ST[k])/(SABA_D[k]*.92));c.textContent=SABA_L[k].slice(0,Math.ceil(SABA_L[k].length*p));});})();
+
 
 // ===== HOME =====
 function goHome() {
