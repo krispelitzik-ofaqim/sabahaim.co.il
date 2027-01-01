@@ -92,7 +92,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const st=document.getElementById('stage'),cv=document.getElementById('cv');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
-const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(36,1,.1,100);C.position.set(0,4.6,8.6);C.lookAt(0,0,0);S.background=new THREE.Color(0x0e1a30);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(36,1,.1,100);C.position.set(0,4.9,9.6);C.lookAt(0,-.45,0);S.background=new THREE.Color(0x0e1a30);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
 S.add(new THREE.AmbientLight(0x6688aa,.7));const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(3,6,4);S.add(k);
 const rim=new THREE.PointLight(0x2bff97,18,12);rim.position.set(-3,1,-2);S.add(rim);const warm=new THREE.PointLight(0xffc860,8,10);warm.position.set(2,-1,2);S.add(warm);
 function tex(draw,n=512){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');draw(g,n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
@@ -114,6 +114,20 @@ const chip=new THREE.Group();S.add(chip);
 const L=[layer(ironT,ironE,.55,.85,.35,0x5b646e),layer(cuT,cuE,.9,.7,.35,0xb5602a),layer(agT,null,0,.8,.25,0xc9d1dc),layer(auT,auT,.35,.85,.28,0xd9a530)];
 const glowAu=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.0}));glowAu.rotation.x=-Math.PI/2;
 L.forEach(m=>chip.add(m));
+// (owner, 01.01.2027) a real processor package under the stack: green substrate, SMD parts, gold gull-wing legs on all four sides
+const pcbT=tex((g,n)=>{g.fillStyle='#0d3b24';g.fillRect(0,0,n,n);g.strokeStyle='#1f7a4a';g.lineWidth=2;for(let i=0;i<60;i++){const y=(i*37)%n,x=(i*53)%n;g.beginPath();g.moveTo(x,y);g.lineTo(x+40,y);g.lineTo(x+60,y+20);g.stroke()}
+ g.fillStyle='#c9a23a';for(let i=0;i<22;i++)for(let j=0;j<22;j++){if(i>3&&i<18&&j>3&&j<18)continue;g.beginPath();g.arc(20+i*22.2,20+j*22.2,3.2,0,7);g.fill()}
+ g.fillStyle='#d8d2c4';[[.2,.2],[.75,.2],[.2,.75],[.75,.75],[.47,.15],[.47,.82],[.15,.47],[.82,.47]].forEach(([x,y])=>{g.fillRect(x*n,y*n,18,9);g.fillStyle='#8a6b2a';g.fillRect(x*n,y*n,4,9);g.fillRect(x*n+14,y*n,4,9);g.fillStyle='#d8d2c4'});
+ g.fillStyle='rgba(255,255,255,.55)';g.font='700 15px monospace';g.textAlign='left';g.fillText('SC-4M  ·  2027',18,n-14)});
+const pkg=new THREE.Group();chip.add(pkg);
+const pcbSide=new THREE.MeshStandardMaterial({color:0x0f4a2c,metalness:.2,roughness:.6});
+const pcb=new THREE.Mesh(new THREE.BoxGeometry(3.1,.07,3.1),[pcbSide,pcbSide,new THREE.MeshStandardMaterial({map:pcbT,metalness:.25,roughness:.55}),pcbSide,pcbSide,pcbSide]);pkg.add(pcb);
+const legM=new THREE.MeshStandardMaterial({color:0xf2c24a,metalness:1,roughness:.22,emissive:0x3a2600,emissiveIntensity:.6});
+const legA=new THREE.BoxGeometry(.2,.022,.06),legB=new THREE.BoxGeometry(.022,.16,.06),legC=new THREE.BoxGeometry(.14,.022,.06);
+for(let side=0;side<4;side++)for(let k=0;k<16;k++){const leg=new THREE.Group();const o=-1.35+k*.18;
+ const a=new THREE.Mesh(legA,legM);a.position.set(1.65,0,0);const b=new THREE.Mesh(legB,legM);b.position.set(1.75,-.08,0);const c=new THREE.Mesh(legC,legM);c.position.set(1.82,-.16,0);
+ leg.add(a,b,c);leg.children.forEach(m=>m.position.z=o);leg.rotation.y=side*Math.PI/2;pkg.add(leg)}
+
 // light pillars between layers
 const pil=[];const pm=new THREE.MeshBasicMaterial({color:0x2bff97,transparent:true,opacity:.75});
 [[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]].forEach(([x,z])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1,8),pm);c.position.set(x,0,z);chip.add(c);pil.push(c)});
@@ -134,7 +148,7 @@ function size(){const w=st.clientWidth,h=st.clientHeight;R.setSize(w,h,false);co
 const red=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new THREE.Vector3();const t0=performance.now();
 function frame(){const t=(performance.now()-t0)/1000;
  const e=red?1:(.5-.5*Math.cos(Math.min(t/2.2,1)*Math.PI))*(0.82+0.18*Math.sin(t*.9));// explode in, then breathe
- const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});
+ const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});pkg.position.y=-1.5*gap-.13-e*.35;
  pil.forEach(c=>{c.scale.y=gap*3+.1;c.position.y=0});pm.opacity=.35+.4*e;
  pulses.forEach(p=>{const u=(t*.45+p.userData.o)%1;const c=[[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]][p.userData.c];p.position.set(c[0],(u-.5)*gap*3,c[1])});
  cuE.offset.x=(t*.03)%1;
