@@ -105,6 +105,7 @@ function ironArt(g,n,emi){const m=6,s=n/m;g.fillStyle=emi?'#000':'#3c444c';g.fil
    if(emi){g.fillStyle='#1fa8d8';g.beginPath();g.arc(cx,cy,r*.8,0,7);g.fill()}
    else{g.fillStyle='#0b0f13';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,r,Math.PI*.15,Math.PI*.85);g.stroke()}}}}
 const ironT=tex((g,n)=>ironArt(g,n,false));
+const ironA=tex((g,n)=>{ironArt(g,n,true);const d=g.getImageData(0,0,n,n),p=d.data;for(let i=0;i<p.length;i+=4){const v=(p[i]+p[i+1]+p[i+2])>60?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255}g.putImageData(d,0,0)});
 const ironE=tex((g,n)=>ironArt(g,n,true));
 // COPPER: circuit traces
 function traces(g,n,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
@@ -143,6 +144,7 @@ function layer(map,emi,ei,metal,rough,color){const top=new THREE.MeshStandardMat
 const chip=new THREE.Group();S.add(chip);
 const L=[layer(ironT,ironE,.55,.85,.35,0x5b646e),layer(cuT,cuE,.9,.7,.35,0xb5602a),layer(agT,null,0,.8,.25,0xc9d1dc),layer(auT,auT,.35,.85,.28,0xd9a530)];
 const glowAu=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.0}));glowAu.rotation.x=-Math.PI/2;
+{const top=L[0].material[2];top.alphaMap=ironA;top.alphaTest=.5;top.side=THREE.DoubleSide;top.needsUpdate=true;L[0].material[3]=top;}
 L.forEach(m=>chip.add(m));
 // (owner, 01.01.2027) a real processor package under the stack: green substrate, SMD parts, gold gull-wing legs on all four sides
 const pcbT=tex((g,n)=>{g.fillStyle='#0d3b24';g.fillRect(0,0,n,n);g.strokeStyle='#1f7a4a';g.lineWidth=2;for(let i=0;i<60;i++){const y=(i*37)%n,x=(i*53)%n;g.beginPath();g.moveTo(x,y);g.lineTo(x+40,y);g.lineTo(x+60,y+20);g.stroke()}
