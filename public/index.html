@@ -1907,7 +1907,18 @@
     <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px"><img src="/assets/images/letter.png?v=3" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:6px;flex:none"><div style="flex:1"><b style="color:#f2cf6b">יש לכם מכתב מסבא</b><div style="color:#a09480;font-size:.9rem;margin:2px 0 8px">הדפיסו, גזרו והדביקו במסגרת שבעמוד 49</div><button class="btn-gate" onclick="showScreen('screen-letter')" style="font-size:.95rem;padding:9px 18px">למכתב</button></div></div>
     <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px"><img src="/assets/images/certificate.png" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:6px;flex:none"><div style="flex:1"><b style="color:#f2cf6b">זכיתם בתעודה</b><div style="color:#a09480;font-size:.9rem;margin:2px 0 8px">הדפיסו ומלאו את שמכם על התעודה</div><button class="btn-gate" onclick="trackEvent('got_certificate');showScreen('screen-certificate')" style="font-size:.95rem;padding:9px 18px">לתעודה</button></div></div>
     <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="color:#f2cf6b">הקליפ המלא</b><div style="color:#a09480;font-size:.9rem">שיר הנושא של הצופן הסודי · 3:39</div></div><button class="btn-gate" onclick="var w=document.getElementById('finds-clip');w.style.display='block';if(!w.firstChild)w.innerHTML='<iframe src=&quot;https://www.youtube.com/embed/NXq5Y9BYdYA?autoplay=1&quot; allow=&quot;autoplay; encrypted-media; fullscreen&quot; allowfullscreen style=&quot;width:100%;aspect-ratio:16/9;border:0;border-radius:10px&quot;></iframe>';trackEvent('play_clip')" style="font-size:.95rem;padding:9px 18px">צפייה בקליפ</button></div><div id="finds-clip" style="display:none;margin-top:10px"></div></div>
+    <button onclick="trackEvent('vault_finished');showScreen('screen-farewell')" style="display:block;margin:22px auto 0;background:linear-gradient(180deg,#f2cf6b,#c9a84c);color:#1a1408;border:0;border-radius:12px;padding:13px 30px;font-family:inherit;font-size:1.05rem;font-weight:800;cursor:pointer">ממשיכים במסע ←</button>
     <button onclick="showScreen('screen-saba')" style="margin-top:16px;background:none;border:1px solid rgba(43,255,200,.6);color:#bfffee;border-radius:10px;padding:9px 16px;font-family:inherit;cursor:pointer">↻ לשמוע שוב את סבא</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 4d: FAREWELL (owner, 01.01.2027) ===== -->
+<div class="screen" id="screen-farewell">
+  <div style="text-align:center;max-width:440px;width:100%;box-sizing:border-box;padding:10px 16px 70px;font-family:'Assistant',sans-serif">
+    <img src="/assets/vault/saba-poster.png?v=3" alt="סבא חיים" style="width:min(240px,62vw);display:block;margin:0 auto 6px">
+    <h1 style="color:#f2cf6b;font-size:1.8rem;margin:6px 0 10px">המסע ממשיך!</h1>
+    <p style="color:#e8dcc4;font-size:1.12rem;line-height:1.85;margin:0 0 22px">חזרו לספר, לחקור ולגלות.</p>
+    <button onclick="showScreen('screen-finds')" style="background:none;border:1px solid #c9a84c;color:#f2cf6b;border-radius:10px;padding:10px 20px;font-family:inherit;font-size:.98rem;cursor:pointer">↩ חזרה לממצאים בכספת</button>
   </div>
 </div>
 
