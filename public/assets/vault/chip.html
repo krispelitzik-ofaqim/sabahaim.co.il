@@ -102,8 +102,31 @@ const ironE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);g.strokeStyle='#3
 // COPPER: circuit traces
 function traces(g,n,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
  for(let k=0;k<38;k++){let x=n/2+(rnd()-.5)*60,y=n/2+(rnd()-.5)*60;g.beginPath();g.moveTo(x,y);const d=Math.floor(rnd()*4);for(let s=0;s<5;s++){const L=30+rnd()*90;const a=(d+(s%2?1:0))%4;if(a==0)x+=L;if(a==1)y+=L;if(a==2)x-=L;if(a==3)y-=L;x=Math.max(14,Math.min(n-14,x));y=Math.max(14,Math.min(n-14,y));g.lineTo(x,y)}g.stroke();g.beginPath();g.arc(x,y,w*1.8,0,7);g.fillStyle=col;g.fill()}}
-const cuT=tex((g,n)=>{g.fillStyle='#3a1a0c';g.fillRect(0,0,n,n);traces(g,n,'#e07a3a',7);g.fillStyle='#ffb27a';g.fillRect(n/2-34,n/2-34,68,68)});
-const cuE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);traces(g,n,'#ff7a28',4)});
+// (owner, 01.01.2027) the copper layer as a real, standard PCB: parallel buses routed at 90/45 degrees, vias, BGA pads around a die, SMD footprints
+function pcbArt(g,n,emi){const T=emi?'#ff8a3a':'#d9864a',P=emi?'#ffb070':'#f0b07a',base=emi?'#000':'#3a1a0c';g.fillStyle=base;g.fillRect(0,0,n,n);
+ if(!emi){g.strokeStyle='rgba(120,60,25,.55)';g.lineWidth=1;for(let i=0;i<n;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke()}}
+ const c=n/2,d=n*.17;g.lineCap='round';g.lineJoin='round';
+ // BGA field under the die
+ g.fillStyle=P;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){g.beginPath();g.arc(c+i*d/3.2,c+j*d/3.2,4.2,0,7);g.fill()}
+ g.strokeStyle=P;g.lineWidth=2.5;g.strokeRect(c-d*1.15,c-d*1.15,d*2.3,d*2.3);
+ // buses: from each side of the die, 8 parallel traces, a 45-degree jog, then out to the edge pads
+ g.strokeStyle=T;g.lineWidth=3.2;
+ for(let side=0;side<4;side++){g.save();g.translate(c,c);g.rotate(side*Math.PI/2);
+  for(let k=0;k<8;k++){const o=(k-3.5)*11,x0=d*1.15,x1=d*1.6+k*4,x2=x1+40,yEnd=o*2.1;
+   g.beginPath();g.moveTo(x0,o);g.lineTo(x1,o);g.lineTo(x2,yEnd);g.lineTo(n/2-22,yEnd);g.stroke();
+   g.fillStyle=P;g.fillRect(n/2-24,yEnd-4,16,8);
+   if(k%3==0){g.beginPath();g.arc(x1,o,5.5,0,7);g.fill();g.fillStyle=base;g.beginPath();g.arc(x1,o,2.2,0,7);g.fill()}}
+  g.restore()}
+ // power planes in the corners with via stitching
+ [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sy])=>{const x=c+sx*n*.36,y=c+sy*n*.36;g.fillStyle=emi?'rgba(255,120,40,.35)':'rgba(217,134,74,.45)';g.fillRect(x-n*.09,y-n*.09,n*.18,n*.18);
+  g.fillStyle=P;for(let a=0;a<3;a++)for(let b=0;b<3;b++){g.beginPath();g.arc(x-24+a*24,y-24+b*24,4,0,7);g.fill()}
+  // SMD 0402 footprints beside each plane
+  for(let m=0;m<3;m++){const px=x-sx*n*.14,py=y-n*.06+m*22;g.fillRect(px-9,py-4,7,8);g.fillRect(px+2,py-4,7,8)}});
+ // a differential pair (two traces side by side) running diagonally
+ g.strokeStyle=T;g.lineWidth=2.4;[0,7].forEach(o=>{g.beginPath();g.moveTo(n*.08,n*.62+o);g.lineTo(n*.2,n*.62+o);g.lineTo(n*.3,n*.72+o);g.lineTo(n*.3,n*.92);g.stroke()});
+ if(!emi){g.fillStyle='rgba(255,230,200,.8)';g.font='700 13px monospace';g.fillText('L2 · CU 1oz',14,22);g.fillText('U1',c+d*1.2,c-d*1.25)}}
+const cuT=tex((g,n)=>pcbArt(g,n,false));
+const cuE=tex((g,n)=>pcbArt(g,n,true));
 // SILVER: fine lattice
 const agT=tex((g,n)=>{g.fillStyle='#8f99a8';g.fillRect(0,0,n,n);g.strokeStyle='#eef3fa';g.lineWidth=2;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.strokeRect(20,20,n-40,n-40)});
 // GOLD: die with pads
@@ -151,7 +174,7 @@ function frame(){const t=(performance.now()-t0)/1000;
  const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});pkg.position.y=-1.5*gap-.13-e*.35;
  pil.forEach(c=>{c.scale.y=gap*3+.1;c.position.y=0});pm.opacity=.35+.4*e;
  pulses.forEach(p=>{const u=(t*.45+p.userData.o)%1;const c=[[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]][p.userData.c];p.position.set(c[0],(u-.5)*gap*3,c[1])});
- cuE.offset.x=(t*.03)%1;
+ 
  if(!red){chip.rotation.y=t*.32;ring.rotation.z=t*.4;ring2.rotation.z=-t*.6;parts.rotation.y=-t*.05}else{chip.rotation.y=.6}
  comp.render();
  const w=st.clientWidth,h=st.clientHeight;L.forEach((m,i)=>{v.set(1.75,0,0);v.applyAxisAngle(new THREE.Vector3(0,1,0),0);v.set(0,m.position.y,0);v.x+=2.05;v.project(C);els[i].style.left=((v.x+1)/2*w)+'px';els[i].style.top=((1-v.y)/2*h)+'px';els[i].style.opacity=Math.min(1,e*1.4)});
