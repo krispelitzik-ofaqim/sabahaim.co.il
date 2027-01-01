@@ -160,7 +160,8 @@ const agT=tex((g,n)=>{const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0
 // (owner, 01.01.2027) the gold lid: the Au symbol embossed in gold (raised, lit from the top-left) and "ZIKARON CHAIM" engraved under it
 function auArt(g,n,bump){const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#e8b336');gr.addColorStop(1,'#9c6c14');
  g.fillStyle=bump?'#808080':gr;g.fillRect(0,0,n,n);
- g.fillStyle=bump?'#9a9a9a':'#ffe9a0';for(let i=0;i<10;i++){const p=n*.12+i*n*.076;g.fillRect(p,10,n*.04,26);g.fillRect(p,n-36,n*.04,26);g.fillRect(10,p,26,n*.04);g.fillRect(n-36,p,26,n*.04)}
+ const pads=(f)=>{for(let i=0;i<10;i++){const p=n*.12+i*n*.076;f(p,10,n*.04,26);f(p,n-36,n*.04,26);f(10,p,26,n*.04);f(n-36,p,26,n*.04)}};
+ if(bump){g.fillStyle='#202020';pads((x,y,w,h)=>g.fillRect(x,y,w,h))}else{pads((x,y,w,h)=>{g.fillStyle='#5a3a06';g.fillRect(x,y,w,h);g.strokeStyle='#fff0b0';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2)})}
  // a raised square plate for the symbol
  const a=n*.29,w=n*.42;if(bump){g.fillStyle='#b0b0b0';g.fillRect(a,a,w,w)}else{g.fillStyle='rgba(120,80,10,.55)';g.fillRect(a+5,a+5,w,w);const pg=g.createLinearGradient(a,a,a+w,a+w);pg.addColorStop(0,'#fff4c0');pg.addColorStop(1,'#c9901e');g.fillStyle=pg;g.fillRect(a,a,w,w);g.strokeStyle='rgba(255,250,220,.9)';g.lineWidth=3;g.strokeRect(a+2,a+2,w-4,w-4)}
  g.textAlign='center';g.textBaseline='middle';g.font='900 150px Georgia,serif';
@@ -174,13 +175,14 @@ function auArt(g,n,bump){const gr=g.createLinearGradient(0,0,n,n);gr.addColorSto
  else{g.fillStyle='rgba(255,240,190,.7)';g.fillText("ZIKARON CHAIM",n/2+1,n*.82+2);g.fillStyle='#6b4608';g.fillText("ZIKARON CHAIM",n/2,n*.82)}}
 const auT=tex((g,n)=>auArt(g,n,false));
 const auB=tex((g,n)=>auArt(g,n,true));
+const auA=tex((g,n)=>{g.fillStyle='#fff';g.fillRect(0,0,n,n);g.fillStyle='#000';for(let i=0;i<10;i++){const p=n*.12+i*n*.076,k=4;g.fillRect(p+k,10+k,n*.04-2*k,26-2*k);g.fillRect(p+k,n-36+k,n*.04-2*k,26-2*k);g.fillRect(10+k,p+k,26-2*k,n*.04-2*k);g.fillRect(n-36+k,p+k,26-2*k,n*.04-2*k)}});
 const box=new THREE.BoxGeometry(2.6,.09,2.6);
 function layer(map,emi,ei,metal,rough,color){const top=new THREE.MeshStandardMaterial({map,emissiveMap:emi||null,emissive:emi?new THREE.Color(0xffffff):new THREE.Color(0),emissiveIntensity:ei||0,metalness:metal,roughness:rough});const side=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});return new THREE.Mesh(box,[side,side,top,side,side,side])}
 const chip=new THREE.Group();S.add(chip);
 const L=[layer(ironT,ironE,.55,.85,.35,0x5b646e),layer(cuT,cuE,.9,.7,.35,0xb5602a),layer(agT,null,0,.8,.25,0xc9d1dc),layer(auT,auT,.35,.85,.28,0xd9a530)];
 const glowAu=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.0}));glowAu.rotation.x=-Math.PI/2;
 {const top=L[0].material[2];top.alphaMap=ironA;top.alphaTest=.5;top.side=THREE.DoubleSide;top.needsUpdate=true;L[0].material[3]=top;}
-{const t=L[3].material[2];t.bumpMap=auB;t.bumpScale=3;t.emissiveIntensity=.22;t.needsUpdate=true;}
+{const t=L[3].material[2];t.bumpMap=auB;t.bumpScale=3;t.alphaMap=auA;t.alphaTest=.5;t.side=THREE.DoubleSide;L[3].material[3]=t;t.emissiveIntensity=.22;t.needsUpdate=true;}
 L.forEach(m=>chip.add(m));
 // (owner, 01.01.2027) a real processor package under the stack: green substrate, SMD parts, gold gull-wing legs on all four sides
 const pcbT=tex((g,n)=>{g.fillStyle='#0d3b24';g.fillRect(0,0,n,n);g.strokeStyle='#1f7a4a';g.lineWidth=2;for(let i=0;i<60;i++){const y=(i*37)%n,x=(i*53)%n;g.beginPath();g.moveTo(x,y);g.lineTo(x+40,y);g.lineTo(x+60,y+20);g.stroke()}
