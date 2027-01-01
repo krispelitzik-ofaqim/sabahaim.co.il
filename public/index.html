@@ -1904,7 +1904,7 @@
       <a href="/assets/vault/chip-card.png" download="שבב-ארבע-המתכות.png" onclick="trackEvent('save_chip')" title="הורדת השבב" aria-label="הורדת השבב" style="position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:9px;background:rgba(10,20,36,.75);border:1px solid #c9a84c;color:#f2cf6b;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">⬇</a>
     </div>
     <div style="color:#f2cf6b;font-weight:800;margin-top:8px">שבב ארבע המתכות</div>
-    <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px"><img src="/assets/images/letter.png?v=2" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:6px;flex:none"><div style="flex:1"><b style="color:#f2cf6b">יש לכם מכתב מסבא</b><div style="color:#a09480;font-size:.9rem;margin:2px 0 8px">הדפיסו, גזרו והדביקו במסגרת שבעמוד 49</div><button class="btn-gate" onclick="showScreen('screen-letter')" style="font-size:.95rem;padding:9px 18px">למכתב</button></div></div>
+    <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px"><img src="/assets/images/letter.png?v=3" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:6px;flex:none"><div style="flex:1"><b style="color:#f2cf6b">יש לכם מכתב מסבא</b><div style="color:#a09480;font-size:.9rem;margin:2px 0 8px">הדפיסו, גזרו והדביקו במסגרת שבעמוד 49</div><button class="btn-gate" onclick="showScreen('screen-letter')" style="font-size:.95rem;padding:9px 18px">למכתב</button></div></div>
     <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px"><img src="/assets/images/certificate.png" alt="" style="width:64px;height:80px;object-fit:cover;border-radius:6px;flex:none"><div style="flex:1"><b style="color:#f2cf6b">זכיתם בתעודה</b><div style="color:#a09480;font-size:.9rem;margin:2px 0 8px">הדפיסו ומלאו את שמכם על התעודה</div><button class="btn-gate" onclick="trackEvent('got_certificate');showScreen('screen-certificate')" style="font-size:.95rem;padding:9px 18px">לתעודה</button></div></div>
     <div style="display:flex;gap:12px;align-items:center;text-align:right;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.45);border-radius:14px;padding:12px;margin-top:12px;flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="color:#f2cf6b">הקליפ המלא</b><div style="color:#a09480;font-size:.9rem">שיר הנושא של הצופן הסודי · 3:39</div></div><button class="btn-gate" onclick="var w=document.getElementById('finds-clip');w.style.display='block';if(!w.firstChild)w.innerHTML='<iframe src=&quot;https://www.youtube.com/embed/NXq5Y9BYdYA?autoplay=1&quot; allow=&quot;autoplay; encrypted-media; fullscreen&quot; allowfullscreen style=&quot;width:100%;aspect-ratio:16/9;border:0;border-radius:10px&quot;></iframe>';trackEvent('play_clip')" style="font-size:.95rem;padding:9px 18px">צפייה בקליפ</button></div><div id="finds-clip" style="display:none;margin-top:10px"></div></div>
     <button onclick="showScreen('screen-saba')" style="margin-top:16px;background:none;border:1px solid rgba(43,255,200,.6);color:#bfffee;border-radius:10px;padding:9px 16px;font-family:inherit;cursor:pointer">↻ לשמוע שוב את סבא</button>
@@ -1917,7 +1917,7 @@
   <div style="text-align:center;max-width:500px;width:100%;padding-bottom:80px;">
     <h1 style="color:#c9a84c;font-size:1.5rem;margin-bottom:20px;" data-i18n="letter_title">📜 המכתב מסבא חיים</h1>
     <div id="letter-body" style="background:#1a1e28;border:2px solid #3a3228;border-radius:16px;padding:12px;text-align:center;">
-      <img src="/assets/images/letter.png?v=2" alt="מכתב מסבא חיים" style="width:100%;border-radius:8px;display:block;" onerror="this.style.display='none'" />
+      <img src="/assets/images/letter.png?v=3" alt="מכתב מסבא חיים" style="width:100%;border-radius:8px;display:block;" onerror="this.style.display='none'" />
     </div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
       <button class="btn-print" onclick="trackEvent('print_letter');window.open('/assets/letter/print.html','_blank')" data-i18n="letter_print">🖨️ הדפסה</button>
@@ -2991,7 +2991,7 @@ function printCertificate() {
   setTimeout(cleanup, 10000);
   window.print();
 }
-function saveLetter() { saveAsset('/assets/images/letter.png?v=2', 'מכתב-מסבא-חיים.png', 'save_letter'); }
+function saveLetter() { saveAsset('/assets/images/letter.png?v=3', 'מכתב-מסבא-חיים.png', 'save_letter'); }
 function shareLetter() { shareAsset('קיבלתי מכתב מסבא חיים! 📜', 'share_letter'); }
 
 // Direct admin link: visiting with #admin skips the book gate and goes straight to admin login
