@@ -136,7 +136,26 @@ function pcbArt(g,n,emi){const T=emi?'#ff8a3a':'#d9864a',P=emi?'#ffb070':'#f0b07
 const cuT=tex((g,n)=>pcbArt(g,n,false));
 const cuE=tex((g,n)=>pcbArt(g,n,true));
 // SILVER: fine lattice
-const agT=tex((g,n)=>{g.fillStyle='#8f99a8';g.fillRect(0,0,n,n);g.strokeStyle='#eef3fa';g.lineWidth=2;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.strokeRect(20,20,n-40,n-40)});
+// (owner, 01.01.2027) the silver layer: flat thin-film parts — a square spiral antenna coil, serpentine precision resistors and a memory-cell array
+const agT=tex((g,n)=>{const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#c3ccd8');gr.addColorStop(1,'#7f8a99');g.fillStyle=gr;g.fillRect(0,0,n,n);
+ g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}
+ const hi='#f6f9ff',lo='#4d5663';g.lineCap='square';
+ // spiral antenna coil (left)
+ g.strokeStyle=hi;g.lineWidth=4;let x0=40,y0=70,w=200,h=200;g.beginPath();g.moveTo(x0,y0+h);for(let k=0;k<7;k++){const d=k*13;g.lineTo(x0+d,y0+d);g.lineTo(x0+w-d,y0+d);g.lineTo(x0+w-d,y0+h-d);g.lineTo(x0+d+13,y0+h-d)}g.stroke();
+ g.fillStyle=hi;g.fillRect(x0-8,y0+h-4,22,22);g.fillRect(x0+w/2-11,y0+h/2-11,22,22);
+ // memory-cell array (right): 12x10 tiny cells with word/bit lines
+ const mx=290,my=60,cs=15;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;
+ for(let r=0;r<=10;r++){g.beginPath();g.moveTo(mx,my+r*cs);g.lineTo(mx+12*cs,my+r*cs);g.stroke()}for(let c=0;c<=12;c++){g.beginPath();g.moveTo(mx+c*cs,my);g.lineTo(mx+c*cs,my+10*cs);g.stroke()}
+ for(let r=0;r<10;r++)for(let c=0;c<12;c++){g.fillStyle=((r*7+c*3)%5)?hi:lo;g.fillRect(mx+c*cs+4,my+r*cs+4,cs-8,cs-8)}
+ g.strokeStyle=hi;g.lineWidth=2;g.strokeRect(mx-6,my-6,12*cs+12,10*cs+12);
+ // serpentine resistors (bottom row)
+ g.strokeStyle=hi;g.lineWidth=3;for(let q=0;q<4;q++){const sx=40+q*115,sy=330;g.fillStyle=hi;g.fillRect(sx-6,sy-10,14,20);g.beginPath();g.moveTo(sx,sy);
+  for(let z=0;z<8;z++){const x=sx+8+z*10;g.lineTo(x,sy);g.lineTo(x,sy+(z%2?-0:1)*0+ (z%2?-60:60)*0+0)}g.stroke();
+  g.beginPath();let x=sx+8;g.moveTo(sx+8,sy);for(let z=0;z<8;z++){g.lineTo(x,sy+55);g.lineTo(x+5,sy+55);g.lineTo(x+5,sy);g.lineTo(x+10,sy);x+=10}g.stroke();g.fillRect(x-4,sy-10,14,20)}
+ // a precision interdigitated capacitor (bottom right)
+ const cx=40,cy=430;g.fillStyle=hi;g.fillRect(cx,cy,430,6);g.fillRect(cx,cy+56,430,6);for(let k=0;k<21;k++){const x=cx+6+k*20;if(k%2)g.fillRect(x,cy+6,5,44);else g.fillRect(x,cy+12,5,44)}
+ g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.strokeRect(14,14,n-28,n-28);
+ g.fillStyle='rgba(40,48,60,.8)';g.font='700 13px monospace';g.fillText('Ag 47 · THIN FILM',300,250)});
 // GOLD: die with pads
 // (owner, 01.01.2027) the gold lid: the Au symbol embossed in gold (raised, lit from the top-left) and "ZIKARON CHAIM" engraved under it
 function auArt(g,n,bump){const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#e8b336');gr.addColorStop(1,'#9c6c14');
