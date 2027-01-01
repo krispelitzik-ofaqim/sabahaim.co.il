@@ -92,28 +92,120 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const st=document.getElementById('stage'),cv=document.getElementById('cv');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
-const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(36,1,.1,100);C.position.set(0,4.6,8.6);C.lookAt(0,0,0);S.background=new THREE.Color(0x0e1a30);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(36,1,.1,100);C.position.set(0,4.9,9.6);C.lookAt(0,-.45,0);S.background=new THREE.Color(0x0e1a30);S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
 S.add(new THREE.AmbientLight(0x6688aa,.7));const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(3,6,4);S.add(k);
 const rim=new THREE.PointLight(0x2bff97,18,12);rim.position.set(-3,1,-2);S.add(rim);const warm=new THREE.PointLight(0xffc860,8,10);warm.position.set(2,-1,2);S.add(warm);
 function tex(draw,n=512){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');draw(g,n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 // IRON: steel grid of cells
-const ironT=tex((g,n)=>{g.fillStyle='#4a535c';g.fillRect(0,0,n,n);const m=6,s=n/m;for(let i=0;i<m;i++)for(let j=0;j<m;j++){const x=i*s+8,y=j*s+8,w=s-16;const gr=g.createLinearGradient(x,y,x+w,y+w);gr.addColorStop(0,'#9aa6b2');gr.addColorStop(1,'#5f6a75');g.fillStyle=gr;g.fillRect(x,y,w,w);g.strokeStyle='#2c333a';g.lineWidth=3;g.strokeRect(x,y,w,w)}});
-const ironE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);g.strokeStyle='#3fd0ff';g.lineWidth=2;const s=n/6;for(let i=0;i<=6;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,n);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(n,i*s);g.stroke()}});
+// (owner, 01.01.2027) the iron layer as a heat-sink plate: each square is perforated with a grid of round vent holes
+function ironArt(g,n,emi){const m=6,s=n/m;g.fillStyle=emi?'#000':'#3c444c';g.fillRect(0,0,n,n);
+ for(let i=0;i<m;i++)for(let j=0;j<m;j++){const x=i*s+6,y=j*s+6,w=s-12;
+  if(!emi){const gr=g.createLinearGradient(x,y,x+w,y+w);gr.addColorStop(0,'#a8b3be');gr.addColorStop(1,'#5a646e');g.fillStyle=gr;g.fillRect(x,y,w,w);g.strokeStyle='#262c32';g.lineWidth=3;g.strokeRect(x,y,w,w)}
+  const k=4,st=w/k;for(let a=0;a<k;a++)for(let b=0;b<k;b++){const cx=x+st*(a+.5),cy=y+st*(b+.5),r=st*.34;
+   if(emi){g.fillStyle='#1fa8d8';g.beginPath();g.arc(cx,cy,r*.8,0,7);g.fill()}
+   else{g.fillStyle='#0b0f13';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,r,Math.PI*.15,Math.PI*.85);g.stroke()}}}}
+const ironT=tex((g,n)=>ironArt(g,n,false));
+const ironA=tex((g,n)=>{ironArt(g,n,true);const d=g.getImageData(0,0,n,n),p=d.data;for(let i=0;i<p.length;i+=4){const v=(p[i]+p[i+1]+p[i+2])>60?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255}g.putImageData(d,0,0)});
+const ironE=tex((g,n)=>ironArt(g,n,true));
 // COPPER: circuit traces
 function traces(g,n,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
  for(let k=0;k<38;k++){let x=n/2+(rnd()-.5)*60,y=n/2+(rnd()-.5)*60;g.beginPath();g.moveTo(x,y);const d=Math.floor(rnd()*4);for(let s=0;s<5;s++){const L=30+rnd()*90;const a=(d+(s%2?1:0))%4;if(a==0)x+=L;if(a==1)y+=L;if(a==2)x-=L;if(a==3)y-=L;x=Math.max(14,Math.min(n-14,x));y=Math.max(14,Math.min(n-14,y));g.lineTo(x,y)}g.stroke();g.beginPath();g.arc(x,y,w*1.8,0,7);g.fillStyle=col;g.fill()}}
-const cuT=tex((g,n)=>{g.fillStyle='#3a1a0c';g.fillRect(0,0,n,n);traces(g,n,'#e07a3a',7);g.fillStyle='#ffb27a';g.fillRect(n/2-34,n/2-34,68,68)});
-const cuE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);traces(g,n,'#ff7a28',4)});
+// (owner, 01.01.2027) the copper layer as a real, standard PCB: parallel buses routed at 90/45 degrees, vias, BGA pads around a die, SMD footprints
+function pcbArt(g,n,emi){const T=emi?'#ff8a3a':'#d9864a',P=emi?'#ffb070':'#f0b07a',base=emi?'#000':'#3a1a0c';g.fillStyle=base;g.fillRect(0,0,n,n);
+ if(!emi){g.strokeStyle='rgba(120,60,25,.55)';g.lineWidth=1;for(let i=0;i<n;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke()}}
+ const c=n/2,d=n*.17;g.lineCap='round';g.lineJoin='round';
+ // BGA field under the die
+ g.fillStyle=P;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){g.beginPath();g.arc(c+i*d/3.2,c+j*d/3.2,4.2,0,7);g.fill()}
+ g.strokeStyle=P;g.lineWidth=2.5;g.strokeRect(c-d*1.15,c-d*1.15,d*2.3,d*2.3);
+ // buses: from each side of the die, 8 parallel traces, a 45-degree jog, then out to the edge pads
+ g.strokeStyle=T;g.lineWidth=3.2;
+ for(let side=0;side<4;side++){g.save();g.translate(c,c);g.rotate(side*Math.PI/2);
+  for(let k=0;k<8;k++){const o=(k-3.5)*11,x0=d*1.15,x1=d*1.6+k*4,x2=x1+40,yEnd=o*2.1;
+   g.beginPath();g.moveTo(x0,o);g.lineTo(x1,o);g.lineTo(x2,yEnd);g.lineTo(n/2-22,yEnd);g.stroke();
+   g.fillStyle=P;g.fillRect(n/2-24,yEnd-4,16,8);
+   if(k%3==0){g.beginPath();g.arc(x1,o,5.5,0,7);g.fill();g.fillStyle=base;g.beginPath();g.arc(x1,o,2.2,0,7);g.fill()}}
+  g.restore()}
+ // power planes in the corners with via stitching
+ [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sy])=>{const x=c+sx*n*.36,y=c+sy*n*.36;g.fillStyle=emi?'rgba(255,120,40,.35)':'rgba(217,134,74,.45)';g.fillRect(x-n*.09,y-n*.09,n*.18,n*.18);
+  g.fillStyle=P;for(let a=0;a<3;a++)for(let b=0;b<3;b++){g.beginPath();g.arc(x-24+a*24,y-24+b*24,4,0,7);g.fill()}
+  // SMD 0402 footprints beside each plane
+  for(let m=0;m<3;m++){const px=x-sx*n*.14,py=y-n*.06+m*22;g.fillRect(px-9,py-4,7,8);g.fillRect(px+2,py-4,7,8)}});
+ // a differential pair (two traces side by side) running diagonally
+ g.strokeStyle=T;g.lineWidth=2.4;[0,7].forEach(o=>{g.beginPath();g.moveTo(n*.08,n*.62+o);g.lineTo(n*.2,n*.62+o);g.lineTo(n*.3,n*.72+o);g.lineTo(n*.3,n*.92);g.stroke()});
+ if(!emi){g.fillStyle='rgba(255,230,200,.8)';g.font='700 13px monospace';g.fillText('L2 · CU 1oz',14,22);g.fillText('U1',c+d*1.2,c-d*1.25)}}
+const cuT=tex((g,n)=>pcbArt(g,n,false));
+const cuE=tex((g,n)=>pcbArt(g,n,true));
 // SILVER: fine lattice
-const agT=tex((g,n)=>{g.fillStyle='#8f99a8';g.fillRect(0,0,n,n);g.strokeStyle='#eef3fa';g.lineWidth=2;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.strokeRect(20,20,n-40,n-40)});
+// (owner, 01.01.2027) the silver layer: flat thin-film parts — a square spiral antenna coil, serpentine precision resistors and a memory-cell array
+function agArt(g,n){const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#c3ccd8');gr.addColorStop(1,'#7f8a99');g.fillStyle=gr;g.fillRect(0,0,n,n);
+ g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let i=0;i<n;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke()}
+ const hi='#f6f9ff',lo='#4d5663';g.lineCap='square';
+ // spiral antenna coil (left)
+ g.strokeStyle=hi;g.lineWidth=4;let x0=40,y0=70,w=200,h=200;g.beginPath();g.moveTo(x0,y0+h);for(let k=0;k<7;k++){const d=k*13;g.lineTo(x0+d,y0+d);g.lineTo(x0+w-d,y0+d);g.lineTo(x0+w-d,y0+h-d);g.lineTo(x0+d+13,y0+h-d)}g.stroke();
+ g.fillStyle=hi;g.fillRect(x0-8,y0+h-4,22,22);g.fillRect(x0+w/2-11,y0+h/2-11,22,22);
+ // memory-cell array (right): 12x10 tiny cells with word/bit lines
+ const mx=290,my=60,cs=15;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;
+ for(let r=0;r<=10;r++){g.beginPath();g.moveTo(mx,my+r*cs);g.lineTo(mx+12*cs,my+r*cs);g.stroke()}for(let c=0;c<=12;c++){g.beginPath();g.moveTo(mx+c*cs,my);g.lineTo(mx+c*cs,my+10*cs);g.stroke()}
+ for(let r=0;r<10;r++)for(let c=0;c<12;c++){g.fillStyle=((r*7+c*3)%5)?hi:lo;g.fillRect(mx+c*cs+4,my+r*cs+4,cs-8,cs-8)}
+ g.strokeStyle=hi;g.lineWidth=2;g.strokeRect(mx-6,my-6,12*cs+12,10*cs+12);
+ // serpentine resistors (bottom row)
+ g.strokeStyle=hi;g.lineWidth=3;for(let q=0;q<4;q++){const sx=40+q*115,sy=330;g.fillStyle=hi;g.fillRect(sx-6,sy-10,14,20);g.beginPath();g.moveTo(sx,sy);
+  for(let z=0;z<8;z++){const x=sx+8+z*10;g.lineTo(x,sy);g.lineTo(x,sy+(z%2?-0:1)*0+ (z%2?-60:60)*0+0)}g.stroke();
+  g.beginPath();let x=sx+8;g.moveTo(sx+8,sy);for(let z=0;z<8;z++){g.lineTo(x,sy+55);g.lineTo(x+5,sy+55);g.lineTo(x+5,sy);g.lineTo(x+10,sy);x+=10}g.stroke();g.fillRect(x-4,sy-10,14,20)}
+ // a precision interdigitated capacitor (bottom right)
+ const cx=40,cy=430;g.fillStyle=hi;g.fillRect(cx,cy,430,6);g.fillRect(cx,cy+56,430,6);for(let k=0;k<21;k++){const x=cx+6+k*20;if(k%2)g.fillRect(x,cy+6,5,44);else g.fillRect(x,cy+12,5,44)}
+ g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.strokeRect(14,14,n-28,n-28);
+ g.fillStyle='rgba(40,48,60,.8)';g.font='700 13px monospace';g.fillText('Ag 47 · THIN FILM',300,250)}
+// (owner, 01.01.2027) the marks engraved into the silver: cut in, a shadow on the upper edge and a highlight on the lower edge, plus a bump map
+function agMask(n){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');agArt(g,n);const p=g.getImageData(0,0,n,n).data,m=new Uint8Array(n*n);for(let k=0;k<n*n;k++){const r=p[k*4],b=p[k*4+2];m[k]=(r>238&&b>245)?1:0}return m}
+const AGM=agMask(512);
+const agT=tex((g,n)=>{agArt(g,n);const d=g.getImageData(0,0,n,n),p=d.data;for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const k=y*n+x;if(!AGM[k])continue;let r=150,gg=158,b=170;
+ if(!AGM[k-n]){r=70;gg=78;b=90}else if(!AGM[k+n]){r=235;gg=240;b=248}else if(!AGM[k-1]){r=110;gg=118;b=130}
+ p[k*4]=r;p[k*4+1]=gg;p[k*4+2]=b}g.putImageData(d,0,0)});
+const agB=tex((g,n)=>{const d=g.createImageData(n,n),p=d.data;for(let k=0;k<n*n;k++){const v=AGM[k]?30:200;p[k*4]=p[k*4+1]=p[k*4+2]=v;p[k*4+3]=255}g.putImageData(d,0,0)});
 // GOLD: die with pads
-const auT=tex((g,n)=>{const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#e8b336');gr.addColorStop(1,'#9c6c14');g.fillStyle=gr;g.fillRect(0,0,n,n);g.fillStyle='#1a1408';g.fillRect(n*.3,n*.3,n*.4,n*.4);g.strokeStyle='#ffe58a';g.lineWidth=3;g.strokeRect(n*.3,n*.3,n*.4,n*.4);g.fillStyle='#ffe9a0';for(let i=0;i<10;i++){const p=n*.12+i*n*.076;g.fillRect(p,10,n*.04,26);g.fillRect(p,n-36,n*.04,26);g.fillRect(10,p,26,n*.04);g.fillRect(n-36,p,26,n*.04)}g.fillStyle='#ffd24a';g.font='900 70px Heebo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Au',n/2,n/2)});
+// (owner, 01.01.2027) the gold lid: the Au symbol embossed in gold (raised, lit from the top-left) and "ZIKARON CHAIM" engraved under it
+function auArt(g,n,bump){const gr=g.createLinearGradient(0,0,n,n);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#e8b336');gr.addColorStop(1,'#9c6c14');
+ g.fillStyle=bump?'#808080':gr;g.fillRect(0,0,n,n);
+ const pads=(f)=>{for(let i=0;i<10;i++){const p=n*.12+i*n*.076;f(p,10,n*.04,26);f(p,n-36,n*.04,26);f(10,p,26,n*.04);f(n-36,p,26,n*.04)}};
+ if(bump){g.fillStyle='#202020';pads((x,y,w,h)=>g.fillRect(x,y,w,h))}else{pads((x,y,w,h)=>{g.fillStyle='#5a3a06';g.fillRect(x,y,w,h);g.strokeStyle='#fff0b0';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2)})}
+ // a raised square plate for the symbol
+ const a=n*.29,w=n*.42;if(bump){g.fillStyle='#b0b0b0';g.fillRect(a,a,w,w)}else{g.fillStyle='rgba(120,80,10,.55)';g.fillRect(a+5,a+5,w,w);const pg=g.createLinearGradient(a,a,a+w,a+w);pg.addColorStop(0,'#fff4c0');pg.addColorStop(1,'#c9901e');g.fillStyle=pg;g.fillRect(a,a,w,w);g.strokeStyle='rgba(255,250,220,.9)';g.lineWidth=3;g.strokeRect(a+2,a+2,w-4,w-4)}
+ g.textAlign='center';g.textBaseline='middle';g.font='900 150px Georgia,serif';
+ if(bump){g.fillStyle='#ffffff';g.fillText('Au',n/2,n/2-8)}
+ else{g.fillStyle='rgba(90,55,5,.75)';g.fillText('Au',n/2+5,n/2-3);g.fillStyle='rgba(255,252,225,.95)';g.fillText('Au',n/2-3,n/2-11);
+  const tg=g.createLinearGradient(0,n/2-70,0,n/2+60);tg.addColorStop(0,'#ffe27a');tg.addColorStop(1,'#b57c12');g.fillStyle=tg;g.fillText('Au',n/2,n/2-8)}
+ g.font='800 30px Georgia,serif';g.textAlign='left';g.fillStyle=bump?'#e0e0e0':'#7a4f0a';g.fillText('79',a+16,a+26);g.textAlign='center';g.font='700 28px Georgia,serif';g.fillStyle=bump?'#e0e0e0':'#7a4f0a';g.fillText('Gold',n/2,n/2+70);
+ // engraved line (cut in: dark with a light lower edge)
+ g.font='800 30px Georgia,serif';
+ if(bump){g.fillStyle='#303030';g.fillText("ZIKARON CHAIM",n/2,n*.82)}
+ else{g.fillStyle='rgba(255,240,190,.7)';g.fillText("ZIKARON CHAIM",n/2+1,n*.82+2);g.fillStyle='#6b4608';g.fillText("ZIKARON CHAIM",n/2,n*.82)}}
+const auT=tex((g,n)=>auArt(g,n,false));
+const auB=tex((g,n)=>auArt(g,n,true));
+const auA=tex((g,n)=>{g.fillStyle='#fff';g.fillRect(0,0,n,n);g.fillStyle='#000';for(let i=0;i<10;i++){const p=n*.12+i*n*.076,k=4;g.fillRect(p+k,10+k,n*.04-2*k,26-2*k);g.fillRect(p+k,n-36+k,n*.04-2*k,26-2*k);g.fillRect(10+k,p+k,26-2*k,n*.04-2*k);g.fillRect(n-36+k,p+k,26-2*k,n*.04-2*k)}});
 const box=new THREE.BoxGeometry(2.6,.09,2.6);
 function layer(map,emi,ei,metal,rough,color){const top=new THREE.MeshStandardMaterial({map,emissiveMap:emi||null,emissive:emi?new THREE.Color(0xffffff):new THREE.Color(0),emissiveIntensity:ei||0,metalness:metal,roughness:rough});const side=new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});return new THREE.Mesh(box,[side,side,top,side,side,side])}
 const chip=new THREE.Group();S.add(chip);
 const L=[layer(ironT,ironE,.55,.85,.35,0x5b646e),layer(cuT,cuE,.9,.7,.35,0xb5602a),layer(agT,null,0,.8,.25,0xc9d1dc),layer(auT,auT,.35,.85,.28,0xd9a530)];
 const glowAu=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.0}));glowAu.rotation.x=-Math.PI/2;
+{const top=L[0].material[2];top.alphaMap=ironA;top.alphaTest=.5;top.side=THREE.DoubleSide;top.needsUpdate=true;L[0].material[3]=top;}
+{const t=L[3].material[2];t.bumpMap=auB;t.bumpScale=3;t.alphaMap=auA;t.alphaTest=.5;t.side=THREE.DoubleSide;L[3].material[3]=t;t.emissiveIntensity=.22;t.needsUpdate=true;}
+{const t=L[2].material[2];t.bumpMap=agB;t.bumpScale=2.5;t.needsUpdate=true;}
 L.forEach(m=>chip.add(m));
+// (owner, 01.01.2027) a real processor package under the stack: green substrate, SMD parts, gold gull-wing legs on all four sides
+const pcbT=tex((g,n)=>{g.fillStyle='#0d3b24';g.fillRect(0,0,n,n);g.strokeStyle='#1f7a4a';g.lineWidth=2;for(let i=0;i<60;i++){const y=(i*37)%n,x=(i*53)%n;g.beginPath();g.moveTo(x,y);g.lineTo(x+40,y);g.lineTo(x+60,y+20);g.stroke()}
+ g.fillStyle='#c9a23a';for(let i=0;i<22;i++)for(let j=0;j<22;j++){if(i>3&&i<18&&j>3&&j<18)continue;g.beginPath();g.arc(20+i*22.2,20+j*22.2,3.2,0,7);g.fill()}
+ g.fillStyle='#d8d2c4';[[.2,.2],[.75,.2],[.2,.75],[.75,.75],[.47,.15],[.47,.82],[.15,.47],[.82,.47]].forEach(([x,y])=>{g.fillRect(x*n,y*n,18,9);g.fillStyle='#8a6b2a';g.fillRect(x*n,y*n,4,9);g.fillRect(x*n+14,y*n,4,9);g.fillStyle='#d8d2c4'});
+ g.fillStyle='rgba(255,255,255,.55)';g.font='700 15px monospace';g.textAlign='left';g.fillText('SC-4M  ·  2027',18,n-14)});
+const pkg=new THREE.Group();chip.add(pkg);
+const pcbSide=new THREE.MeshStandardMaterial({color:0x0f4a2c,metalness:.2,roughness:.6});
+const pcb=new THREE.Mesh(new THREE.BoxGeometry(3.1,.07,3.1),[pcbSide,pcbSide,new THREE.MeshStandardMaterial({map:pcbT,metalness:.25,roughness:.55}),pcbSide,pcbSide,pcbSide]);pkg.add(pcb);
+const legM=new THREE.MeshStandardMaterial({color:0xf2c24a,metalness:1,roughness:.22,emissive:0x3a2600,emissiveIntensity:.6});
+const legA=new THREE.BoxGeometry(.2,.022,.06),legB=new THREE.BoxGeometry(.022,.16,.06),legC=new THREE.BoxGeometry(.14,.022,.06);
+for(let side=0;side<4;side++)for(let k=0;k<16;k++){const leg=new THREE.Group();const o=-1.35+k*.18;
+ const a=new THREE.Mesh(legA,legM);a.position.set(1.65,0,0);const b=new THREE.Mesh(legB,legM);b.position.set(1.75,-.08,0);const c=new THREE.Mesh(legC,legM);c.position.set(1.82,-.16,0);
+ leg.add(a,b,c);leg.children.forEach(m=>m.position.z=o);leg.rotation.y=side*Math.PI/2;pkg.add(leg)}
+
 // light pillars between layers
 const pil=[];const pm=new THREE.MeshBasicMaterial({color:0x2bff97,transparent:true,opacity:.75});
 [[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]].forEach(([x,z])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1,8),pm);c.position.set(x,0,z);chip.add(c);pil.push(c)});
@@ -134,10 +226,10 @@ function size(){const w=st.clientWidth,h=st.clientHeight;R.setSize(w,h,false);co
 const red=matchMedia('(prefers-reduced-motion: reduce)').matches;const v=new THREE.Vector3();const t0=performance.now();
 function frame(){const t=(performance.now()-t0)/1000;
  const e=red?1:(.5-.5*Math.cos(Math.min(t/2.2,1)*Math.PI))*(0.82+0.18*Math.sin(t*.9));// explode in, then breathe
- const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});
+ const gap=.1+e*.55;L.forEach((m,i)=>{m.position.y=(i-1.5)*gap});pkg.position.y=-1.5*gap-.13-e*.35;
  pil.forEach(c=>{c.scale.y=gap*3+.1;c.position.y=0});pm.opacity=.35+.4*e;
  pulses.forEach(p=>{const u=(t*.45+p.userData.o)%1;const c=[[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]][p.userData.c];p.position.set(c[0],(u-.5)*gap*3,c[1])});
- cuE.offset.x=(t*.03)%1;
+ 
  if(!red){chip.rotation.y=t*.32;ring.rotation.z=t*.4;ring2.rotation.z=-t*.6;parts.rotation.y=-t*.05}else{chip.rotation.y=.6}
  comp.render();
  const w=st.clientWidth,h=st.clientHeight;L.forEach((m,i)=>{v.set(1.75,0,0);v.applyAxisAngle(new THREE.Vector3(0,1,0),0);v.set(0,m.position.y,0);v.x+=2.05;v.project(C);els[i].style.left=((v.x+1)/2*w)+'px';els[i].style.top=((1-v.y)/2*h)+'px';els[i].style.opacity=Math.min(1,e*1.4)});
