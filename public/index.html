@@ -1615,7 +1615,8 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.08); }
     }
-  </style>
+  .journey-btn{display:block;width:fit-content;margin:18px auto 6px;padding:10px 26px;border-radius:999px;border:1.5px solid #c9a24f;color:#e9c46a;background:rgba(201,162,79,.08);font-weight:700;font-size:16px;text-decoration:none;letter-spacing:.3px}.journey-btn:hover{background:rgba(201,162,79,.18)}
+</style>
 </head>
 <body>
 <div id="app-frame">
@@ -1670,6 +1671,9 @@
       </div>
       <div class="purchase-cta" data-i18n="purchase_cta">לרכישה מהירה ←</div>
     </a>
+
+    <!-- (owner, 01.01.2027) the book's journey, Paris to Stockholm, on our travel site -->
+    <a href="https://sleepntrip.com/secret-code/?utm_source=sabahaim&amp;utm_medium=referral&amp;utm_campaign=journey" target="_blank" rel="noopener" class="journey-btn" onclick="trackEvent('click_journey')">🚂 בעקבות המסע</a>
 
     <!-- Legal / info footer links (one line) -->
     <div class="legal-links">
