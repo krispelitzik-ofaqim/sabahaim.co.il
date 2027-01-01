@@ -97,8 +97,15 @@ S.add(new THREE.AmbientLight(0x6688aa,.7));const k=new THREE.DirectionalLight(0x
 const rim=new THREE.PointLight(0x2bff97,18,12);rim.position.set(-3,1,-2);S.add(rim);const warm=new THREE.PointLight(0xffc860,8,10);warm.position.set(2,-1,2);S.add(warm);
 function tex(draw,n=512){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');draw(g,n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 // IRON: steel grid of cells
-const ironT=tex((g,n)=>{g.fillStyle='#4a535c';g.fillRect(0,0,n,n);const m=6,s=n/m;for(let i=0;i<m;i++)for(let j=0;j<m;j++){const x=i*s+8,y=j*s+8,w=s-16;const gr=g.createLinearGradient(x,y,x+w,y+w);gr.addColorStop(0,'#9aa6b2');gr.addColorStop(1,'#5f6a75');g.fillStyle=gr;g.fillRect(x,y,w,w);g.strokeStyle='#2c333a';g.lineWidth=3;g.strokeRect(x,y,w,w)}});
-const ironE=tex((g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);g.strokeStyle='#3fd0ff';g.lineWidth=2;const s=n/6;for(let i=0;i<=6;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,n);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(n,i*s);g.stroke()}});
+// (owner, 01.01.2027) the iron layer as a heat-sink plate: each square is perforated with a grid of round vent holes
+function ironArt(g,n,emi){const m=6,s=n/m;g.fillStyle=emi?'#000':'#3c444c';g.fillRect(0,0,n,n);
+ for(let i=0;i<m;i++)for(let j=0;j<m;j++){const x=i*s+6,y=j*s+6,w=s-12;
+  if(!emi){const gr=g.createLinearGradient(x,y,x+w,y+w);gr.addColorStop(0,'#a8b3be');gr.addColorStop(1,'#5a646e');g.fillStyle=gr;g.fillRect(x,y,w,w);g.strokeStyle='#262c32';g.lineWidth=3;g.strokeRect(x,y,w,w)}
+  const k=4,st=w/k;for(let a=0;a<k;a++)for(let b=0;b<k;b++){const cx=x+st*(a+.5),cy=y+st*(b+.5),r=st*.34;
+   if(emi){g.fillStyle='#1fa8d8';g.beginPath();g.arc(cx,cy,r*.8,0,7);g.fill()}
+   else{g.fillStyle='#0b0f13';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,r,Math.PI*.15,Math.PI*.85);g.stroke()}}}}
+const ironT=tex((g,n)=>ironArt(g,n,false));
+const ironE=tex((g,n)=>ironArt(g,n,true));
 // COPPER: circuit traces
 function traces(g,n,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
  for(let k=0;k<38;k++){let x=n/2+(rnd()-.5)*60,y=n/2+(rnd()-.5)*60;g.beginPath();g.moveTo(x,y);const d=Math.floor(rnd()*4);for(let s=0;s<5;s++){const L=30+rnd()*90;const a=(d+(s%2?1:0))%4;if(a==0)x+=L;if(a==1)y+=L;if(a==2)x-=L;if(a==3)y-=L;x=Math.max(14,Math.min(n-14,x));y=Math.max(14,Math.min(n-14,y));g.lineTo(x,y)}g.stroke();g.beginPath();g.arc(x,y,w*1.8,0,7);g.fillStyle=col;g.fill()}}
